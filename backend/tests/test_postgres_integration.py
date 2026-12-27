@@ -102,3 +102,46 @@ def test_postgres_tenant_isolation():
     assert cross_tenant_record.status_code == 404
     with TestingSession() as db:
         assert db.scalar(select(ResearchProject).where(ResearchProject.id == project_a["id"])) is not None
+
+
+def test_outbox_retry_dead_letter_and_owner_replay():
+    from datetime import timedelta
+    from app import outbox_worker
+    from app.models import OutboxEvent, utcnow
+    outbox_worker.MAX_ATTEMPTS = 2
+    csrf = register("outbox-owner@example.test")
+    org = client.post("/api/v1/organizations", headers={"X-CSRF-Token": csrf},
+                      json={"name": "Outbox Recovery"}).json()
+    event = OutboxEvent(
+        id="00000000-0000-4000-8000-000000000123",
+        event_type="UnsupportedEvent", contract_version="9.9",
+        aggregate_id="00000000-0000-4000-8000-000000000456",
+        organization_id=org["id"], payload="{}",
+        status="pending", attempts=0, available_at=utcnow(),
+    )
+    with TestingSession() as db:
+        db.add(event)
+        db.commit()
+
+    assert outbox_worker.process_one() is True
+    with TestingSession() as db:
+        failed = db.get(OutboxEvent, event.id)
+        assert failed.status == "pending" and failed.attempts == 1
+        failed.available_at = utcnow() - timedelta(seconds=1)
+        db.commit()
+
+    assert outbox_worker.process_one() is True
+    with TestingSession() as db:
+        failed = db.get(OutboxEvent, event.id)
+        assert failed.status == "dead_letter" and failed.attempts == 2
+        assert failed.last_error
+
+    replay = client.post(
+        f"/api/v1/integration/events/{event.id}/replay",
+        headers={"X-CSRF-Token": csrf, "X-Organization-Id": org["id"]},
+    )
+    assert replay.status_code == 200
+    assert replay.json()["status"] == "pending"
+    with TestingSession() as db:
+        recovered = db.get(OutboxEvent, event.id)
+        assert recovered.attempts == 0 and recovered.dead_lettered_at is None
