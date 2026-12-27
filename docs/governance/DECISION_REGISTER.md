@@ -1,0 +1,20 @@
+# PinoSys Decision Register
+
+| ID | Decision / constraint | Classification | Rationale / source | Status |
+|---|---|---|---|---|
+| DEC-001 | Preserve PinoSys Web Platform, Shared Platform, independent Product Applications and central R&D Manager | Original architecture | Recovered from prior mission-design history and initial prototype architecture note | Baseline recorded |
+| DEC-002 | Product applications own their operational data and lifecycle semantics | Owner-confirmed / architecture | GAOE Issue #4 and original architecture | Binding |
+| DEC-003 | R&D Manager consumes governed projections/contracts and owns central management semantics; no direct product DB writes | Original architecture | Original architecture and Issue #4 | Binding |
+| DEC-004 | Versioned API/data contracts; events only when justified | Original architecture | Original architecture and prototype architecture note | Binding |
+| DEC-005 | Begin modularly; do not impose microservices | Original architecture | Original architecture and Issue #4 | Binding |
+| DEC-006 | GAOE is external engineering governance, not runtime dependency | Owner-confirmed mission architecture | Issue #4 | Binding |
+| DEC-007 | Persian/English, RTL/LTR, cloud-first | Owner-confirmed | Issue #4 | Binding |
+| DEC-008 | Do not rewrite or merge NCDM PiNo without separate assessment and authorization | Owner-confirmed | Issue #4 | Binding |
+| DEC-009 | TypeScript/React/Vite, PostgreSQL, REST/OpenAPI, Vitest/Playwright and containers are candidate defaults only | Implementation candidate | Initial prototype architecture note | Not locked |
+| DEC-010 | Research Workspace → R&D Manager is the leading first-slice candidate | Prior proposed implementation | Prototype architecture and Issue #4 | Validate dependencies before implementation |
+| DEC-011 | Repository count/layout is not the ecosystem architecture; one repository must not constrain all products | Clarification during CONT-001 | Logical products, deployment units and Git repositories are distinct dimensions | Binding constraint; concrete repository topology pending |
+| DEC-012 | Do not merge implementation branch into main without owner authorization | Mission execution rule | CONT-001 execution prompt | Binding |
+
+## Change control
+
+Any proposed change to DEC-001 through DEC-008 requires explicit traceability to the original architecture and, where it changes owner-confirmed intent, owner approval. Routine reversible implementation choices may be recorded without interrupting execution.
