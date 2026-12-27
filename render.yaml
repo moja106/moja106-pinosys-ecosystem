@@ -9,7 +9,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health/ready
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -20,6 +20,8 @@ services:
       - key: SESSION_HOURS
         value: "12"
       - key: AUTO_CREATE_SCHEMA
+        value: "false"
+      - key: ALLOW_PUBLIC_REGISTRATION
         value: "false"
       - key: CORS_ORIGINS
         value: ""
