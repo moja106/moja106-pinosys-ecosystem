@@ -52,17 +52,27 @@ def test_workspace_browser_flow():
         expect(page.get_by_text("E2E Finding")).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
         # Wait for the independent PostgreSQL-backed consumer to publish the projection.
-        projection_visible = False
+        projection_state = {"events": [], "projections": []}
         for _ in range(30):
             page.reload(wait_until="networkidle")
             org_select = page.locator(".workspaceSectionHead select")
             expect(org_select.locator("option", has_text="E2E Research Org")).to_have_count(1, timeout=15000)
             org_select.select_option(label="E2E Research Org")
-            if page.get_by_text("research-workspace").count():
-                projection_visible = True
+            projection_state = page.evaluate("""async () => {
+              const orgId = document.querySelector(".workspaceSectionHead select").value;
+              const headers = {"X-Organization-Id":orgId};
+              const [eventsResponse, projectionResponse] = await Promise.all([
+                fetch("/api/v1/integration/events", {credentials:"include",headers}),
+                fetch("/api/v1/rdm/research-projections", {credentials:"include",headers})
+              ]);
+              return {orgId, events:await eventsResponse.json(), projections:await projectionResponse.json()};
+            }""")
+            if projection_state["projections"]:
                 break
             time.sleep(1)
-        assert projection_visible, "R&D Manager projection was not delivered by the outbox worker"
+        assert projection_state["projections"], projection_state
+        assert any(e["status"] == "processed" for e in projection_state["events"]), projection_state
+        expect(page.get_by_text("research-workspace")).to_be_visible()
         expect(page.get_by_text("E2E Finding")).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
 
