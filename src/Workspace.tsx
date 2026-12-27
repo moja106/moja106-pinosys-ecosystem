@@ -95,7 +95,9 @@ export default function Workspace() {
       const session = await api("/api/v1/auth/me");
       const me = await session.json();
       setOrgs(me.organizations || []);
-      setOrgId(me.organizations?.[0]?.id || "");
+      const firstOrg = me.organizations?.[0]?.id || "";
+      setOrgId(firstOrg);
+      if (firstOrg) await refreshWorkspace(firstOrg, data.csrf_token);
     } catch (e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
     finally { setBusy(false); }
   }
@@ -119,6 +121,8 @@ export default function Workspace() {
         body:JSON.stringify({title:projectTitle, objective:projectObjective}) });
       const data = await r.json(); if (!r.ok) throw new Error(data.detail || "Unable to create project");
       setProjectTitle(""); setProjectObjective(""); await refreshWorkspace(orgId, csrf); setProjectId(data.id);
+      const refreshed = await api("/api/v1/research/records?project_id=" + encodeURIComponent(data.id), {headers:{"X-Organization-Id":orgId}});
+      if (refreshed.ok) setRecords(await refreshed.json());
     } catch(e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
     finally { setBusy(false); }
   }
