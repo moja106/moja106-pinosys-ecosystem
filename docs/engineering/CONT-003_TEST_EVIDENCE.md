@@ -7,7 +7,7 @@ Working branch: `foundation/cont-003-operational-verification`
 Last confirmed commit at the time of this record: `7202b2fc66a4c7dc7f541c37eac0ee7209387858`.
 
 - CI run 52169564285: **success** on the exact commit above. npm dependency audit, TypeScript, ESLint, Vitest and Vite production build all passed.
-- Full-stack validation run 52169564268: queued/pending at last inspection. It includes PostgreSQL migration checks, SQLite API tests, PostgreSQL integration tests and Playwright browser E2E.
+- Full-stack run 52169893040 on `f415c1fea54897ffed384fbde7e558fc33313f83`: backend/migration and frontend/container jobs succeeded, including PostgreSQL integration and backup/restore. Browser job failed before app startup because Playwright 1.52.0 does not support Ubuntu 26.04. Runner was changed to Ubuntu 24.04; a fresh exact-head run is required.
 - Earlier Full-stack run 52169308630 failed at TypeScript because the bilingual edit/save/cancel labels were missing. That defect was corrected in commit `7202b2f`; the exact-head CI run then passed. The earlier failed run is retained as failure evidence, not concealed.
 
 ## Test layers added
