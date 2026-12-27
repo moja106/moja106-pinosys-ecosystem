@@ -1,5 +1,6 @@
 """Browser E2E against live Vite, FastAPI and PostgreSQL services."""
 import os
+import time
 from playwright.sync_api import sync_playwright, expect
 
 BASE_URL = os.getenv("E2E_BASE_URL", "http://127.0.0.1:5173")
@@ -30,10 +31,16 @@ def test_workspace_browser_flow():
         page.get_by_role("button", name="ثبت رکورد").click()
         expect(page.get_by_text("E2E Finding")).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
-        expect(page.get_by_text("research-workspace")).to_be_visible()
-
-        page.reload(wait_until="networkidle")
-        page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
+        # Wait for the independent PostgreSQL-backed consumer to publish the projection.
+        projection_visible = False
+        for _ in range(30):
+            page.reload(wait_until="networkidle")
+            page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
+            if page.get_by_text("research-workspace").count():
+                projection_visible = True
+                break
+            time.sleep(1)
+        assert projection_visible, "R&D Manager projection was not delivered by the outbox worker"
         expect(page.get_by_text("E2E Finding")).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
 
