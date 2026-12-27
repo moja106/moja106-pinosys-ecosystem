@@ -72,7 +72,7 @@ def test_organization_isolation_and_csrf():
 
 def test_login_logout_and_protected_endpoint():
     csrf = register()
-    assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 204
+    assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 200
     assert client.get("/api/v1/auth/me").status_code == 401
     login = client.post("/api/v1/auth/login", json={
         "email":"owner@example.test", "password":"correct horse battery staple"})
