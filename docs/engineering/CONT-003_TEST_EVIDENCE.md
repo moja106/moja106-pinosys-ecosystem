@@ -48,11 +48,11 @@ Both runs completed all three jobs successfully.
 - Earlier E2E failures exposed runner incompatibility, owner-bootstrap FK ordering, organization-selection reset/race and ambiguous duplicate record-title locators. Each defect was corrected and the final exact-head Full-stack runs passed.
 
 ### Evidence artifacts
-The Full-stack run uploads Playwright screenshots and API/Vite/Outbox logs as `pinosys-browser-e2e-diagnostics` artifacts with seven-day retention.
+The Full-stack runs upload Playwright screenshots and API/Vite/Outbox logs as `pinosys-browser-e2e-diagnostics` artifacts with seven-day retention. Gitleaks scanned all reachable branches/tags and history successfully on the exact candidate commit.
 
 ### Remaining evidence
-- Re-run Gitleaks over all reachable refs after the final code changes.
 - Perform final public content/privacy review.
+- Generate a separate SHA-256 manifest for the significant source and evidence artifacts.
 - Free public backend research remains informational only; no provider activated.
 - Full production-readiness assessment and owner acceptance remain outstanding.
 
