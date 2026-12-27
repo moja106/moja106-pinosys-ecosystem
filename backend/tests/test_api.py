@@ -1,0 +1,76 @@
+import os
+os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["AUTO_CREATE_SCHEMA"] = "false"
+
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+from app.db import Base, get_db
+from app.main import app
+
+engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+def override_db():
+    db = TestingSession()
+    try:
+        yield db
+    finally:
+        db.close()
+
+app.dependency_overrides[get_db] = override_db
+client = TestClient(app)
+
+def setup_function():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+
+def register(email="owner@example.test"):
+    response = client.post("/api/v1/auth/register", json={
+        "email": email, "password": "correct horse battery staple", "display_name": "Test Owner"})
+    assert response.status_code == 201
+    return response.json()["csrf_token"]
+
+def test_authenticated_research_to_manager_projection_and_outbox():
+    csrf = register()
+    org = client.post("/api/v1/organizations", json={"name":"Research Org"},
+                      headers={"X-CSRF-Token":csrf}).json()
+    headers = {"X-CSRF-Token":csrf, "X-Organization-Id":org["id"]}
+    project = client.post("/api/v1/research/projects", headers=headers, json={
+        "title":"Materials study","objective":"Assess material performance"}).json()
+    created = client.post("/api/v1/research/records", headers=headers, json={
+        "project_id":project["id"], "title":"Initial finding",
+        "record_type":"finding", "content":"Measured evidence"})
+    assert created.status_code == 201
+    persisted = client.get("/api/v1/research/records", params={"project_id":project["id"]},
+                           headers=headers).json()
+    assert persisted[0]["id"] == created.json()["id"]
+    projections = client.get("/api/v1/rdm/research-projections", headers=headers).json()
+    assert len(projections) == 1
+    assert projections[0]["source_record_id"] == created.json()["id"]
+    events = client.get("/api/v1/integration/events", headers=headers).json()
+    assert len(events) == 1 and events[0]["contract_version"] == "1.0"
+
+def test_organization_isolation_and_csrf():
+    csrf = register()
+    org = client.post("/api/v1/organizations", json={"name":"Org One"},
+                      headers={"X-CSRF-Token":csrf}).json()
+    assert client.post("/api/v1/research/projects", headers={"X-Organization-Id":org["id"]},
+                       json={"title":"Should fail"}).status_code == 403
+    assert client.get("/api/v1/research/projects",
+                      headers={"X-Organization-Id":"not-a-member"}).status_code == 404
+
+def test_login_logout_and_protected_endpoint():
+    csrf = register()
+    assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 204
+    assert client.get("/api/v1/auth/me").status_code == 401
+    login = client.post("/api/v1/auth/login", json={
+        "email":"owner@example.test", "password":"correct horse battery staple"})
+    assert login.status_code == 200
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+def test_invalid_login_is_rejected():
+    register()
+    assert client.post("/api/v1/auth/login", json={
+        "email":"owner@example.test", "password":"wrong password"}).status_code == 401
