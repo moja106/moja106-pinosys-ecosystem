@@ -22,7 +22,7 @@ Before approving the first Blueprint plan, review the current Render pricing and
 1. Connect the Render account to GitHub and grant access only to `moja106/moja106-pinosys-ecosystem`.
 2. After this foundation is accepted and merged to `main`, create a Blueprint in Render from this repository and the `main` branch.
 3. Review the exact resources and monthly estimate shown in Render. Approve only if the charges are acceptable.
-4. Complete the initial owner-account bootstrap after the authentication bootstrap mechanism is implemented and tested. Do not enable unrestricted public registration on a production service.
+4. After the first successful deployment, open the Workspace, choose **Initial owner setup**, enter the generated `BOOTSTRAP_TOKEN` from the Render service's Environment page, and create the owner account. The bootstrap endpoint is one-time and refuses to run once any user exists. After successful setup, remove or rotate `BOOTSTRAP_TOKEN` in Render. Public registration remains disabled.
 5. Add a custom domain only if desired; DNS changes require explicit owner approval.
 
 ## Release gates still required before public production use
