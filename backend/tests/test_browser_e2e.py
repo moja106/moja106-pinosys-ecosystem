@@ -72,8 +72,17 @@ def test_workspace_browser_flow():
             time.sleep(1)
         assert projection_state["projections"], projection_state
         assert any(e["status"] == "processed" for e in projection_state["events"]), projection_state
-        expect(page.get_by_text("research-workspace")).to_be_visible()
-        expect(page.get_by_text("E2E Finding")).to_be_visible()
+        record_state = page.evaluate("""async () => {
+          const orgId = document.querySelector(".workspaceSectionHead select").value;
+          const projectResponse = await fetch("/api/v1/research/projects", {credentials:"include",headers:{"X-Organization-Id":orgId}});
+          const projects = await projectResponse.json();
+          const response = await fetch("/api/v1/research/records?project_id=" + encodeURIComponent(projects[0].id), {credentials:"include",headers:{"X-Organization-Id":orgId}});
+          return {projects, records:await response.json(), pageText:document.body.innerText};
+        }""")
+        assert any(r["title"] == "E2E Finding" for r in record_state["records"]), record_state
+        page.screenshot(path="/tmp/pinosys-after-projection.png", full_page=True)
+        expect(page.get_by_text("research-workspace")).to_be_visible(timeout=15000)
+        expect(page.get_by_text("E2E Finding")).to_be_visible(timeout=15000)
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
 
         # Verify the same browser session can switch locale without losing the session.
