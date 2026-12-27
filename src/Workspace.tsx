@@ -28,6 +28,10 @@ export default function Workspace() {
   const [projectObjective, setProjectObjective] = useState("");
   const [recordTitle, setRecordTitle] = useState("");
   const [recordContent, setRecordContent] = useState("");
+  const [editingRecordId, setEditingRecordId] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [editStatus, setEditStatus] = useState("draft");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [registerMode, setRegisterMode] = useState(false);
@@ -142,6 +146,22 @@ export default function Workspace() {
     finally { setBusy(false); }
   }
 
+  async function updateRecord(event: FormEvent, recordId: string) {
+    event.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const r = await api("/api/v1/research/records/" + encodeURIComponent(recordId), {
+        method:"PATCH",
+        headers:{"X-CSRF-Token":csrf,"X-Organization-Id":orgId},
+        body:JSON.stringify({title:editTitle,content:editContent,status:editStatus}),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || "Unable to update record");
+      setEditingRecordId("");
+      await refreshWorkspace(orgId, csrf);
+    } catch(e) { setMessage(e instanceof Error ? e.message : "Request failed"); }
+    finally { setBusy(false); }
+  }
+
   async function switchOrg(id: string) {
     setOrgId(id); setMessage("");
     try { await refreshWorkspace(id, csrf); }
@@ -196,7 +216,18 @@ export default function Workspace() {
               <label>{t.content}<textarea value={recordContent} onChange={e=>setRecordContent(e.target.value)} /></label>
               <button className="button buttonDark" disabled={busy}>{t.createRecord}</button>
             </form>
-            <div className="workspaceList">{records.map(r=><article className="workspaceListItem" key={r.id}><strong>{r.title}</strong><span>{r.status}</span><p>{r.content}</p></article>)}</div>
+            <div className="workspaceList">{records.map(r=><article className="workspaceListItem" key={r.id}>
+              <strong>{r.title}</strong><span>{r.status}</span>
+              {editingRecordId === r.id ? <form className="workspaceForm" onSubmit={event=>updateRecord(event,r.id)}>
+                <label>{t.recordNew}<input required minLength={2} value={editTitle} onChange={e=>setEditTitle(e.target.value)} /></label>
+                <label>{t.content}<textarea value={editContent} onChange={e=>setEditContent(e.target.value)} /></label>
+                <label>{t.status}<select value={editStatus} onChange={e=>setEditStatus(e.target.value)}>
+                  <option value="draft">draft</option><option value="in-progress">in-progress</option><option value="review">review</option><option value="final">final</option><option value="archived">archived</option>
+                </select></label>
+                <button className="button buttonDark" disabled={busy}>{t.save}</button>
+                <button type="button" className="textButton" onClick={()=>setEditingRecordId("")}>{t.cancel}</button>
+              </form> : <><p>{r.content}</p><button type="button" className="textButton" onClick={()=>{setEditingRecordId(r.id);setEditTitle(r.title);setEditContent(r.content);setEditStatus(r.status);}}>{t.edit}</button></>}
+            </article>)}</div>
           </section>}
           <section className="workspacePanel">
             <h2>{t.manager}</h2>
