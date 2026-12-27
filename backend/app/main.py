@@ -1,4 +1,5 @@
 import json
+import hmac
 import os
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -78,6 +79,63 @@ def register(data: RegisterIn, response: Response, db: DBSession = Depends(get_d
         samesite="lax", max_age=int((expires-datetime.now(timezone.utc)).total_seconds()), path="/")
     return {"user": {"id": user.id, "email": user.email, "display_name": user.display_name},
             "csrf_token": csrf}
+
+
+@app.post("/api/v1/auth/bootstrap", status_code=201)
+def bootstrap_owner(
+    data: RegisterIn,
+    response: Response,
+    x_bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
+    db: DBSession = Depends(get_db),
+):
+    """Create the first owner exactly once using a Render-managed one-time bootstrap secret."""
+    configured_token = os.getenv("BOOTSTRAP_TOKEN", "")
+    if not configured_token or not x_bootstrap_token or not hmac.compare_digest(
+        configured_token, x_bootstrap_token
+    ):
+        raise HTTPException(status_code=404, detail="Bootstrap is unavailable")
+
+    # Serialize concurrent first-owner attempts on PostgreSQL.
+    if db.bind is not None and db.bind.dialect.name == "postgresql":
+        from sqlalchemy import text
+        db.execute(text("SELECT pg_advisory_xact_lock(741928301)"))
+
+    if db.scalar(select(User.id).limit(1)):
+        raise HTTPException(status_code=409, detail="Initial owner is already configured")
+
+    email = data.email.strip().lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Email already registered")
+
+    user = User(
+        id=str(uuid4()),
+        email=email,
+        password_hash=hash_password(data.password),
+        display_name=data.display_name.strip(),
+    )
+    organization = Organization(
+        id=str(uuid4()), name="PinoSys", created_by=user.id
+    )
+    db.add(user)
+    db.add(organization)
+    db.add(Membership(
+        id=str(uuid4()), organization_id=organization.id,
+        user_id=user.id, role="owner"
+    ))
+    db.commit()
+
+    raw, csrf, expires = create_session(db, user.id)
+    response.set_cookie(
+        COOKIE_NAME, raw, httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="lax", max_age=int((expires-datetime.now(timezone.utc)).total_seconds()),
+        path="/",
+    )
+    return {
+        "user": {"id": user.id, "email": user.email, "display_name": user.display_name},
+        "csrf_token": csrf,
+        "organization": {"id": organization.id, "name": organization.name, "role": "owner"},
+    }
 
 @app.post("/api/v1/auth/login")
 def login(data: LoginIn, response: Response, db: DBSession = Depends(get_db)):
