@@ -5,7 +5,7 @@
 - Repository: `moja106/moja106-pinosys-ecosystem`
 - Selected baseline: `deployment/github-free-static` @ `7d9819bae3277ea8a8a743beb4ba8f7eea6fac22`
 - Working branch: `foundation/cont-003-operational-verification`
-- Verified candidate commit: `3aee6f3cfd18c5146c7b309d52a051ad422600f8`
+- Verified candidate commit: `e1bb985a9b933e36418abc1c3187db08822cd31d`
 - Review: Draft PR #6, base `deployment/github-free-static`; not merged.
 - Status: The defined operational vertical slice passed exact-head CI and browser E2E. Broader production-readiness and owner acceptance remain separate.
 
@@ -42,11 +42,13 @@ The selected free-preview branch contains the CONT-002 head in its ancestry and 
 
 ## Exact-head verification
 
-Candidate commit: `3aee6f3cfd18c5146c7b309d52a051ad422600f8`
+Candidate commit: `e1bb985a9b933e36418abc1c3187db08822cd31d`
 
-- Full-stack push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410595 — success.
-- Full-stack PR run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173417440 — success.
-- CI push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410530 — success.
+- Full-stack push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173775423 — success.
+- Full-stack PR run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173783567 — success.
+- CI push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173775372 — success.
+- Gitleaks all-history push scan: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173775354 — success.
+- Gitleaks all-history PR scan: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173783668 — success.
 
 Both Full-stack runs passed:
 - Python compilation.
@@ -69,7 +71,8 @@ The E2E evidence artifact is attached to each Full-stack run and retained for se
 - Projection reconciliation/rebuild, tombstones and stale/out-of-order event policy beyond current worker ordering.
 - Formal contract compatibility suite and projection-version management.
 - Worker health/readiness metrics and operational diagnostics UI.
-- Comprehensive penetration test, privacy/PII review and final post-change Gitleaks scan.
+- Comprehensive penetration test and privacy/PII review.
+- SHA-256 artifact manifest and formal package hash inventory; source file references and commit SHAs are recorded, but a separate SHA-256 manifest is not yet generated.
 - Public persistent backend is not deployed; GitHub Pages remains static-only.
 - Final SHA-256 manifest and owner handover/acceptance.
 
