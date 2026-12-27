@@ -1,23 +1,55 @@
-name: CONT-002 Backend Validation
+name: Full-stack validation
 
 on:
   pull_request:
+    branches: ["main"]
     paths:
+      - "src/**"
       - "backend/**"
-      - ".github/workflows/cont-002-backend.yml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "render.yaml"
+      - ".github/workflows/**"
   push:
-    branches:
-      - "foundation/cont-002-operational-ecosystem"
+    branches: ["main"]
     paths:
+      - "src/**"
       - "backend/**"
-      - ".github/workflows/cont-002-backend.yml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "render.yaml"
+      - ".github/workflows/**"
 
 permissions:
   contents: read
 
+concurrency:
+  group: full-stack-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  backend-tests:
+  backend-and-migrations:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pinosys
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pinosys"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -32,10 +64,35 @@ jobs:
         run: python -m pip install --requirement requirements.txt
       - name: Compile Python sources
         run: python -m compileall -q app migrations
-      - name: Verify database migration upgrade and rollback
+      - name: Verify PostgreSQL migration upgrade and rollback
+        env:
+          DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/pinosys
         run: |
-          DATABASE_URL=sqlite:///./migration-check.db alembic upgrade head
-          DATABASE_URL=sqlite:///./migration-check.db alembic downgrade base
-          rm -f migration-check.db
-      - name: Run API and integration tests
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+      - name: Run API tests
         run: python -m pytest -q
+
+  frontend-and-container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Build production container
+        run: docker build --tag pinosys-app:ci .
