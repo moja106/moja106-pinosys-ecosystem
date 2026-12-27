@@ -31,7 +31,10 @@ def test_workspace_browser_flow():
         project_submit.click()
         expect(project_submit).to_be_enabled(timeout=15000)
         page.reload(wait_until="networkidle")
-        page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
+        org_select = page.locator(".workspaceSectionHead select")
+        expect(org_select.locator("option", has_text="E2E Research Org")).to_have_count(1, timeout=15000)
+        org_select.select_option(label="E2E Research Org")
+        expect(org_select).to_have_value(org_select.locator("option", has_text="E2E Research Org").get_attribute("value"))
         page.screenshot(path="/tmp/pinosys-after-project.png", full_page=True)
         project_state = page.evaluate("""async () => {
           const orgId = document.querySelector(".workspaceSectionHead select").value;
@@ -52,7 +55,9 @@ def test_workspace_browser_flow():
         projection_visible = False
         for _ in range(30):
             page.reload(wait_until="networkidle")
-            page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
+            org_select = page.locator(".workspaceSectionHead select")
+            expect(org_select.locator("option", has_text="E2E Research Org")).to_have_count(1, timeout=15000)
+            org_select.select_option(label="E2E Research Org")
             if page.get_by_text("research-workspace").count():
                 projection_visible = True
                 break
@@ -68,7 +73,9 @@ def test_workspace_browser_flow():
         page.get_by_role("button", name="ذخیره تغییرات").click()
         expect(page.get_by_text("Updated from real browser UI")).to_be_visible()
         page.reload(wait_until="networkidle")
-        page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
+        org_select = page.locator(".workspaceSectionHead select")
+        expect(org_select.locator("option", has_text="E2E Research Org")).to_have_count(1, timeout=15000)
+        org_select.select_option(label="E2E Research Org")
         expect(page.get_by_text("Updated from real browser UI")).to_be_visible()
         page.get_by_role("button", name="EN").click()
         expect(page.get_by_role("heading", name="PinoSys Workspace")).to_be_visible()
