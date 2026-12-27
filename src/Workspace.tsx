@@ -84,7 +84,11 @@ export default function Workspace() {
     if (selected) await refreshWorkspace(selected, data.csrf_token);
   }, [refreshWorkspace]);
 
-  useEffect(() => { loadSession().catch(e => setMessage(e.message)); }, [loadSession]);
+  // Keep the initial session bootstrap separate from later organization/project state changes.
+  // Re-running it when refreshWorkspace changes would reset the selected organization to the first membership.
+  const loadSessionRef = useRef(loadSession);
+  loadSessionRef.current = loadSession;
+  useEffect(() => { loadSessionRef.current().catch(e => setMessage(e.message)); }, []);
 
   async function submitAuth(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
