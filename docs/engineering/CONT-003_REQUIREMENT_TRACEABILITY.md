@@ -1,27 +1,27 @@
 # CONT-003 Requirement Traceability
 
-| ID | Requirement | Implementation | Test / evidence | State |
+| ID | Requirement | Implementation | Exact-head evidence | State |
 |---|---|---|---|---|
-| A01 | PostgreSQL integration tests | `backend/tests/test_postgres_integration.py`; PostgreSQL 17 CI service | Full-stack run pending exact-head execution | Implemented; verification pending |
-| A02 | Fresh migration / rollback / re-upgrade | Alembic migrations 0001 and 0002 | Full-stack CI migration step | Implemented; verification pending |
-| A03 | Persistence across new DB session | PostgreSQL integration test opens a new ORM session and HTTP client | PostgreSQL test suite | Implemented; verification pending |
-| A04 | Browser authentication | Playwright browser workflow and one-time owner bootstrap | Browser E2E job | Implemented; verification pending |
-| A05 | Session cookie and CSRF | Existing session implementation; mutating API requires CSRF | Existing API tests; browser workflow | Partial; deeper cookie assertions pending |
-| A06 | Tenant isolation | Membership checks and organization-scoped queries | SQLite and PostgreSQL tenant tests | Implemented; verification pending |
-| A07 | Research CRUD end-to-end | Workspace forms and API create/list/update | Browser E2E workflow | Implemented; verification pending |
-| A08 | Refresh persistence | Browser reload and PostgreSQL-backed records | Browser E2E workflow | Implemented; verification pending |
-| A09 | R&D Manager source projection | Independent Outbox worker creates source-traceable projection | PostgreSQL worker tests and browser E2E | Implemented; verification pending |
-| A10 | Retry, dead-letter and replay | PostgreSQL worker; owner-only replay endpoint | PostgreSQL integration suite passed on f415c1f | Tested; exact-head verification pending |
-| A11 | Idempotent event handling | Unique `source_event_id` and worker existence check | Duplicate-specific regression test still pending | Partial |
-| A12 | Audit history | AuditLog model, writer, correlated request IDs, owner-scoped read API | PostgreSQL audit assertions passed on f415c1f | Implemented; exact-head verification pending |
-| A13 | Unauthorized access | Session and membership checks | Existing API tests; broader negative E2E pending | Partial |
-| A14 | Backup and restore | Not implemented yet | None | Not started |
-| A15 | Versioned contract validation | Version 1.0 payload fields validated by worker | Worker tests; formal schema compatibility tests pending | Partial |
-| A16 | Persian RTL | Existing Workspace RTL; browser E2E begins Persian | Browser E2E job | Implemented; verification pending |
-| A17 | English LTR | Locale switch in Workspace | Browser E2E job | Implemented; verification pending |
-| A18 | Free static preview | GitHub Pages Actions workflow | Baseline Pages deployment success; new preview rerun pending | Verified at baseline only |
-| A19 | Reproducible local full stack | PostgreSQL Compose + API + separate Vite dev server + worker | Documentation and CI; clean-machine rehearsal pending | Implemented; verification pending |
-| A20 | Documentation accuracy | CONT-003 record, runbook, traceability and evidence docs | Review in progress | Partial |
+| A01 | PostgreSQL integration tests | Dedicated suite and PostgreSQL 17 CI service | Full-stack run 52173410595 | Verified |
+| A02 | Fresh migrations and rollback/re-upgrade | Alembic 0001–0003 | Full-stack run 52173410595 | Verified |
+| A03 | Persistence across new DB session | New ORM session and HTTP client assertions | PostgreSQL suite in 52173410595 | Verified |
+| A04 | Browser authentication | One-time owner bootstrap and session workflow | Playwright in 52173410595 | Verified |
+| A05 | Session/CSRF enforcement | Hashed opaque session, HttpOnly/SameSite cookie, CSRF checks | API suite and browser logout/protected route in 52173410595 | Verified for tested paths; broader cookie/expiry cases remain |
+| A06 | Tenant isolation | Server-side membership and organization scoping | PostgreSQL tenant tests in 52173410595 | Verified |
+| A07 | Research CRUD end-to-end | Workspace create/list/edit and API | Playwright in 52173410595 | Verified |
+| A08 | Refresh persistence | Browser reload and DB-backed records | Playwright in 52173410595 | Verified |
+| A09 | R&D Manager projection | Independent Outbox worker and source provenance | PostgreSQL + browser E2E in 52173410595 | Verified |
+| A10 | Retry, dead-letter and replay | Backoff, terminal state and owner-only replay | PostgreSQL integration suite in 52173410595 | Verified |
+| A11 | Idempotent event handling | Stable event ID and unique source-event projection check | Same-event redelivery test in 52173410595 | Verified |
+| A12 | Audit history | AuditLog writer, correlation ID and owner-scoped read API | PostgreSQL audit assertions in 52173410595 | Tested; coverage of all admin/membership actions remains partial |
+| A13 | Unauthorized access | Session and tenant authorization | PostgreSQL tests and browser post-logout 401 in 52173410595 | Verified for tested paths |
+| A14 | Backup and restore | pg_dump/pg_restore scripts and clean target restore | Backup/restore step in 52173410595 | Verified |
+| A15 | Versioned contract validation | Version 1.0 payload validation and unsupported-version rejection | Outbox integration tests in 52173410595 | Tested; formal compatibility matrix remains |
+| A16 | Persian RTL | Existing RTL Workspace | Browser E2E in 52173410595 | Verified |
+| A17 | English LTR | Locale switch with persisted session | Browser E2E in 52173410595 | Verified |
+| A18 | Free static preview | GitHub Pages GitHub Actions workflow | Earlier Pages deployment success; this PR branch is not deployed | Verified at prior preview baseline only |
+| A19 | Reproducible local full stack | Compose PostgreSQL/API/worker and documented Vite frontend | Equivalent stack exercised in CI; local clean-machine rehearsal not separately performed | Tested in CI; local rehearsal pending |
+| A20 | Documentation accuracy | Implementation, traceability, test, security, database and deployment records | Review in progress on this candidate | Partial pending final review |
 
 ## State rules
 
@@ -31,4 +31,4 @@
 - Blocked requires an identified external dependency.
 - Not applicable requires explicit justification.
 
-No pending test is represented as verified.
+No pending item is represented as verified.
