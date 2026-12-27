@@ -42,7 +42,7 @@ export default function Workspace() {
     login:"ورود", register:"راه‌اندازی مالک اولیه", bootstrapToken:"کلید راه‌اندازی اولیه", name:"نام نمایشی", email:"ایمیل", password:"گذرواژه (حداقل ۱۲ نویسه)",
     submit:"ادامه", logout:"خروج", org:"سازمان", orgNew:"نام سازمان جدید", createOrg:"ایجاد سازمان",
     projects:"پروژه‌های پژوهشی", projectNew:"عنوان پروژه", objective:"هدف پژوهش", createProject:"ایجاد پروژه",
-    records:"سوابق پژوهش", recordNew:"عنوان رکورد", content:"یادداشت یا یافته", createRecord:"ثبت رکورد",
+    records:"سوابق پژوهش", recordNew:"عنوان رکورد", content:"یادداشت یا یافته", createRecord:"ثبت رکورد", edit:"ویرایش", save:"ذخیره تغییرات", cancel:"لغو",
     manager:"نمای مدیریتی R&D", source:"محصول مبدأ", status:"وضعیت", empty:"هنوز داده‌ای ثبت نشده است.",
     back:"بازگشت به وب‌سایت", loading:"در حال دریافت اطلاعات...", noOrg:"برای شروع، یک سازمان ایجاد کنید.",
   } : {
@@ -50,7 +50,7 @@ export default function Workspace() {
     login:"Sign in", register:"Initial owner setup", bootstrapToken:"One-time setup key", name:"Display name", email:"Email", password:"Password (12+ characters)",
     submit:"Continue", logout:"Sign out", org:"Organization", orgNew:"New organization name", createOrg:"Create organization",
     projects:"Research projects", projectNew:"Project title", objective:"Research objective", createProject:"Create project",
-    records:"Research records", recordNew:"Record title", content:"Note or finding", createRecord:"Save record",
+    records:"Research records", recordNew:"Record title", content:"Note or finding", createRecord:"Save record", edit:"Edit", save:"Save changes", cancel:"Cancel",
     manager:"R&D Manager view", source:"Source product", status:"Status", empty:"No records yet.",
     back:"Back to website", loading:"Loading...", noOrg:"Create an organization to get started.",
   };
