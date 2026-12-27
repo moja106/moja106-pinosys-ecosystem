@@ -23,6 +23,8 @@ services:
         value: "false"
       - key: ALLOW_PUBLIC_REGISTRATION
         value: "false"
+      - key: BOOTSTRAP_TOKEN
+        generateValue: true
       - key: CORS_ORIGINS
         value: ""
 
