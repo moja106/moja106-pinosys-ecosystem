@@ -30,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: full-stack-${{ github.workflow }}-${{ github.ref }}
+  group: full-stack-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
