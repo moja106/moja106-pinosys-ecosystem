@@ -11,6 +11,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "vite.config.ts"
+      - "docs/**"
       - "render.yaml"
       - ".github/workflows/**"
   push:
