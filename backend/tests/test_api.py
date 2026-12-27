@@ -2,6 +2,7 @@ import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["AUTO_CREATE_SCHEMA"] = "false"
 os.environ["ALLOW_PUBLIC_REGISTRATION"] = "true"
+os.environ["BOOTSTRAP_TOKEN"] = "test-bootstrap-token"
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -84,3 +85,33 @@ def test_invalid_login_is_rejected():
     register()
     assert client.post("/api/v1/auth/login", json={
         "email":"owner@example.test", "password":"wrong password"}).status_code == 401
+
+
+def test_first_owner_bootstrap_is_one_time():
+    response = client.post(
+        "/api/v1/auth/bootstrap",
+        headers={"X-Bootstrap-Token": "test-bootstrap-token"},
+        json={"email": "first-owner@example.test", "password": "correct horse battery staple",
+              "display_name": "First Owner"},
+    )
+    assert response.status_code == 201
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json()["organizations"][0]["role"] == "owner"
+    second = client.post(
+        "/api/v1/auth/bootstrap",
+        headers={"X-Bootstrap-Token": "test-bootstrap-token"},
+        json={"email": "second-owner@example.test", "password": "correct horse battery staple",
+              "display_name": "Second Owner"},
+    )
+    assert second.status_code == 409
+
+
+def test_bootstrap_rejects_invalid_token():
+    response = client.post(
+        "/api/v1/auth/bootstrap",
+        headers={"X-Bootstrap-Token": "wrong-token"},
+        json={"email": "first-owner@example.test", "password": "correct horse battery staple",
+              "display_name": "First Owner"},
+    )
+    assert response.status_code == 404
