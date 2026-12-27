@@ -33,6 +33,13 @@ def test_workspace_browser_flow():
         page.reload(wait_until="networkidle")
         page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
         page.screenshot(path="/tmp/pinosys-after-project.png", full_page=True)
+        project_state = page.evaluate("""async () => {
+          const orgId = document.querySelector(".workspaceSectionHead select").value;
+          const response = await fetch("/api/v1/research/projects", {credentials:"include", headers:{"X-Organization-Id":orgId}});
+          return {orgId, status:response.status, projects:await response.json(),
+                  pageText:document.body.innerText};
+        }""")
+        assert any(p["title"] == "E2E Research Project" for p in project_state["projects"]), project_state
         expect(page.get_by_text("E2E Research Project")).to_be_visible(timeout=15000)
         page.get_by_label("عنوان رکورد").fill("E2E Finding")
         page.get_by_label("یادداشت یا یافته").fill("Browser submitted content")
