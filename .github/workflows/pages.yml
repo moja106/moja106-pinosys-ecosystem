@@ -12,7 +12,9 @@ on:
       - "vite.config.ts"
       - ".github/workflows/pages.yml"
   push:
-    branches: ["main"]
+    branches:
+      - "main"
+      - "deployment/github-free-static"
     paths:
       - "src/**"
       - "public/**"
