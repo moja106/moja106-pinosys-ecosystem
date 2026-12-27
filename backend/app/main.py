@@ -96,13 +96,13 @@ def me(session=Depends(current_session), db: DBSession = Depends(get_db)):
             "organizations": [{"id": o.id, "name": o.name, "role": m.role}
                               for m in memberships if (o := db.get(Organization, m.organization_id))]}
 
-@app.post("/api/v1/auth/logout", status_code=204)
+@app.post("/api/v1/auth/logout")
 def logout(response: Response, session=Depends(require_csrf), db: DBSession = Depends(get_db)):
     row, _ = session
     db.delete(row)
     db.commit()
     response.delete_cookie(COOKIE_NAME, path="/")
-    return response
+    return {"status": "logged_out"}
 
 @app.get("/api/v1/organizations")
 def list_organizations(session=Depends(current_session), db: DBSession = Depends(get_db)):
