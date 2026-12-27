@@ -49,7 +49,7 @@ def test_workspace_browser_flow():
         record_submit = page.locator("section.workspacePanel form.workspaceForm button").last
         expect(record_submit).to_be_enabled(timeout=15000)
         record_submit.click()
-        expect(page.get_by_text("E2E Finding")).to_be_visible()
+        expect(page.get_by_text("E2E Finding").first).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
         # Wait for the independent PostgreSQL-backed consumer to publish the projection.
         projection_state = {"events": [], "projections": []}
@@ -82,7 +82,7 @@ def test_workspace_browser_flow():
         assert any(r["title"] == "E2E Finding" for r in record_state["records"]), record_state
         page.screenshot(path="/tmp/pinosys-after-projection.png", full_page=True)
         expect(page.get_by_text("research-workspace")).to_be_visible(timeout=15000)
-        expect(page.get_by_text("E2E Finding")).to_be_visible(timeout=15000)
+        expect(page.get_by_text("E2E Finding").first).to_be_visible(timeout=15000)
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
 
         # Verify the same browser session can switch locale without losing the session.
