@@ -1,0 +1,59 @@
+# CONT-003 Test Evidence Ledger
+
+## Verified exact candidate
+
+Branch: `foundation/cont-003-operational-verification`  
+Commit: `3aee6f3cfd18c5146c7b309d52a051ad422600f8`
+
+### Full-stack validation
+- Push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410595 — **success**
+- Pull Request: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173417440 — **success**
+
+Both runs completed all three jobs successfully.
+
+**Backend and migrations**
+- Python compilation.
+- PostgreSQL 17 service.
+- Alembic upgrade → downgrade → upgrade.
+- SQLite unit/API regression suite.
+- PostgreSQL integration suite, including fresh sessions, persistence, tenant isolation, audit entries, Outbox retry/dead-letter/replay and same-event redelivery.
+- Logical backup, archive validation, restore to a separate database and restored-row assertion.
+
+**Frontend and container**
+- npm clean installation and dependency audit.
+- TypeScript.
+- ESLint.
+- Vitest.
+- Vite production build.
+- Production Docker image build.
+
+**Browser E2E**
+- Real Chromium browser; no mocked primary workflow.
+- Public portal → Workspace.
+- One-time owner bootstrap.
+- Organization creation and selection.
+- Research project creation.
+- Research record creation and retrieval.
+- Independent Outbox worker delivery and R&D Manager projection.
+- Research record edit through Workspace UI.
+- Browser refresh and persisted data verification.
+- Persian RTL and English LTR switch.
+- Logout and protected API rejection.
+
+### Independent CI
+- https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410530 — **success** on the same candidate commit.
+
+### Historical failures retained
+- Earlier TypeScript failure caused by missing bilingual edit labels; corrected.
+- Earlier E2E failures exposed runner incompatibility, owner-bootstrap FK ordering, organization-selection reset/race and ambiguous duplicate record-title locators. Each defect was corrected and the final exact-head Full-stack runs passed.
+
+### Evidence artifacts
+The Full-stack runs upload Playwright screenshots and API/Vite/Outbox logs as `pinosys-browser-e2e-diagnostics` artifacts with seven-day retention. Gitleaks scanned all reachable branches/tags and history successfully on the exact candidate commit.
+
+### Remaining evidence
+- Perform final public content/privacy review.
+- Generate a separate SHA-256 manifest for the significant source and evidence artifacts.
+- Free public backend research remains informational only; no provider activated.
+- Full production-readiness assessment and owner acceptance remain outstanding.
+
+Do not reuse green runs from earlier commits as evidence for later commits.
