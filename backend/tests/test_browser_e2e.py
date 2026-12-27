@@ -22,7 +22,9 @@ def test_workspace_browser_flow():
         expect(page.get_by_role("heading", name="سازمان")).to_be_visible()
 
         page.get_by_placeholder("نام سازمان جدید").fill("E2E Research Org")
-        page.get_by_role("button", name="ایجاد سازمان").click()
+        org_submit = page.locator("section.workspacePanel form.inlineForm button")
+        org_submit.click()
+        expect(org_submit).to_be_enabled(timeout=15000)
         page.get_by_label("عنوان پروژه").fill("E2E Research Project")
         page.get_by_label("هدف پژوهش").fill("Verify browser to database persistence")
         project_submit = page.locator("section.workspacePanel form.workspaceForm button").first
