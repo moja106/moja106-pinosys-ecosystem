@@ -13,7 +13,7 @@ The repository is the source of truth for application code and infrastructure co
 
 ## Render Blueprint
 
-The root `render.yaml` declares the application service and database in Frankfurt. The application service uses a paid 0.5 CPU / 512 MB instance; the database uses the smallest paid PostgreSQL plan and a 15 GB disk. The Blueprint is intentionally not deployed automatically from a pull-request branch.
+The root `render.yaml` declares the application service and database in Frankfurt. The application service uses a paid 0.5 CPU / 512 MB instance; the database uses the smallest paid PostgreSQL plan and a 5 GB disk. At current list prices this is approximately $14.50/month ($7 web service + $6 database compute + $1.50 database storage), before any bandwidth overages or optional add-ons. The Blueprint is intentionally not deployed automatically from a pull-request branch.
 
 Before approving the first Blueprint plan, review the current Render pricing and confirm the monthly charge. Do not select a free PostgreSQL plan for persistent production data: Render documents that free Postgres expires after 30 days.
 
