@@ -30,6 +30,7 @@ jobs:
             npm install
           fi
       - name: Persist initial dependency lockfile
+        if: ${{ github.event_name == 'push' && github.ref_name != 'main' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
