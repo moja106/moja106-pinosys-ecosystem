@@ -28,15 +28,16 @@ The full-stack CI job applies all migrations, downgrades to base and upgrades ag
 
 ## Backup and restore
 
-A tested backup/restore procedure is still outstanding. Until it is implemented and rehearsed:
-- Do not use this deployment as a production data store.
-- Do not claim offsite backups or point-in-time recovery.
-- Local named-volume persistence is not a backup.
-- A manual logical backup can be produced with `pg_dump`, but restore verification must be completed before claiming recoverability.
+Scripts:
+- `backend/scripts/backup-postgres.sh` creates a custom-format logical backup with `pg_dump` and validates its archive directory.
+- `backend/scripts/restore-postgres.sh` restores into an explicitly supplied target database using `pg_restore`.
+
+The Full-stack CI job creates a backup, restores it into a separate disposable PostgreSQL database and verifies restored rows. This is a CI restore rehearsal, not an automated offsite backup service.
+
+Do not claim offsite backups or point-in-time recovery. Local named-volume persistence is not a backup.
 
 ## Recovery evidence status
 
 - PostgreSQL migration execution: pending exact-head CI.
 - Cross-session persistence test: implemented; pending exact-head CI.
-- Backup creation and integrity: not tested.
-- Restore into clean database: not tested.
+- Backup creation, archive validation and restore: implemented; pending exact-head CI.
