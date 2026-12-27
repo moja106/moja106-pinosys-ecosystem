@@ -55,7 +55,9 @@ export default function Workspace() {
     back:"Back to website", loading:"Loading...", noOrg:"Create an organization to get started.",
   };
 
+  const refreshGenerationRef = useRef(0);
   const refreshWorkspace = useCallback(async (organizationId: string, csrfToken: string) => {
+    const generation = ++refreshGenerationRef.current;
     const headers = { "X-Organization-Id": organizationId, "X-CSRF-Token": csrfToken };
     const [p, m] = await Promise.all([
       api("/api/v1/research/projects", { headers }),
@@ -63,15 +65,20 @@ export default function Workspace() {
     ]);
     if (!p.ok || !m.ok) throw new Error("Unable to load organization data");
     const projectRows: Project[] = await p.json();
+    const projectionRows: Projection[] = await m.json();
+    // Ignore stale responses when the user changes organizations while requests are in flight.
+    if (generation !== refreshGenerationRef.current) return;
     setProjects(projectRows);
-    setProjections(await m.json());
+    setProjections(projectionRows);
     const selected = projectRows.some(x => x.id === projectId) ? projectId : projectRows[0]?.id || "";
     setProjectId(selected);
     if (selected) {
       const r = await api("/api/v1/research/records?project_id=" + encodeURIComponent(selected), { headers });
       if (!r.ok) throw new Error("Unable to load research records");
-      setRecords(await r.json());
-    } else setRecords([]);
+      const recordRows: RecordItem[] = await r.json();
+      if (generation !== refreshGenerationRef.current) return;
+      setRecords(recordRows);
+    } else if (generation === refreshGenerationRef.current) setRecords([]);
   }, [projectId]);
 
   const loadSession = useCallback(async () => {
