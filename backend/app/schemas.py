@@ -45,3 +45,8 @@ class RecordOut(BaseModel):
     content: str
     status: str
     created_by: str
+
+class RecordUpdateIn(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=240)
+    content: str | None = Field(default=None, max_length=50000)
+    status: str | None = Field(default=None, pattern="^(draft|in-progress|review|final|archived)$")
