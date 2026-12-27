@@ -59,6 +59,9 @@ def test_postgres_persistence_restart_and_projection():
     })
     assert record_response.status_code == 201, record_response.text
     record_id = record_response.json()["id"]
+    audit = client.get("/api/v1/audit", headers=headers)
+    assert audit.status_code == 200
+    assert {row["action"] for row in audit.json()} >= {"research.project.created", "research.record.created"}
     from app.outbox_worker import process_one
     assert process_one() is True
 
