@@ -15,7 +15,7 @@ cp .env.example .env
 
 Edit `.env` and replace both `POSTGRES_PASSWORD` and `BOOTSTRAP_TOKEN`. Do not commit `.env`.
 
-2. Start PostgreSQL and the API (the API container applies Alembic migrations before serving):
+2. Start PostgreSQL, API and Outbox worker (the API container applies Alembic migrations before serving):
 
 ```bash
 docker compose up --build -d
@@ -30,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173 and select Workspace. Use **Initial owner setup** once with the exact `BOOTSTRAP_TOKEN` value from `backend/.env`. The bootstrap endpoint creates the first owner and initial PinoSys organization and is disabled unless a non-empty token is configured. Public registration remains disabled by default.
+Open http://localhost:5173 and select Workspace. Use **Initial owner setup** once with the exact `BOOTSTRAP_TOKEN` value from `backend/.env`. The bootstrap endpoint creates the first owner and initial PinoSys organization. Public registration remains disabled by default.
 
 API readiness: http://localhost:8000/health/ready  
 API documentation: http://localhost:8000/docs
@@ -56,11 +56,13 @@ DATABASE_URL='postgresql+psycopg://…' python -m pytest -q tests/test_postgres_
 - Set `COOKIE_SECURE=true` when serving the application over HTTPS.
 - Keep CORS origins exact; do not use wildcard origins with credentials.
 
-The one-time bootstrap secret is an initial-owner mechanism, not a general registration or invitation system. Rotate/remove it after bootstrap. Login/registration throttling, password recovery, email verification, MFA and full audit history remain separate implementation work.
+The one-time bootstrap secret is an initial-owner mechanism, not a general registration or invitation system. Rotate/remove it after bootstrap. Login/registration throttling, password recovery, email verification and MFA remain deferred. The application audit trail is implemented for the documented actions, but full administrative/membership coverage remains outstanding.
 
-## Integration boundary and current limitation
+## Integration boundary
 
-Research Workspace owns its source records. The API writes a versioned outbox event in the same transaction as the research operation. The current baseline still creates the first R&D Manager projection synchronously in that transaction; it is **not** yet an independently running dispatcher and does not provide retry, dead-letter or replay semantics. CONT-003 is intended to close that gap.
+Research Workspace owns its source records. Research operations write a versioned Outbox event in the same PostgreSQL transaction as the source operation. A separate PostgreSQL-backed worker processes events with row locking, at-least-once delivery, retry backoff, dead-letter state and owner-only replay. R&D Manager projections preserve source product, record, organization and event provenance. Same-event redelivery is idempotent. Exactly-once delivery is not claimed.
+
+Projection reconciliation/rebuild, tombstone handling and full out-of-order event policy remain future work.
 
 ## Deployment boundary
 
