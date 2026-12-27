@@ -173,5 +173,6 @@ jobs:
           path: |
             /tmp/pinosys-api.log
             /tmp/pinosys-vite.log
+            /tmp/pinosys-workspace-e2e.png
           if-no-files-found: ignore
           retention-days: 7
