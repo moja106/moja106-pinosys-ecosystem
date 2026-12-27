@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session as DBSession
 from .db import Base, engine, get_db
 from .models import (Membership, Organization, OutboxEvent, ManagerProjection,
                      ResearchProject, ResearchRecord, User, utcnow)
-from .schemas import RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn
+from .schemas import RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn
 from .security import COOKIE_NAME, create_session, current_session, hash_password, require_csrf, verify_password
 
 app = FastAPI(title="PinoSys Platform API", version="1.0.0",
@@ -214,3 +214,33 @@ def list_events(x_organization_id: str = Header(alias="X-Organization-Id"),
              "aggregate_id": e.aggregate_id, "organization_id": e.organization_id,
              "payload": json.loads(e.payload), "created_at": e.created_at.isoformat(),
              "processed_at": e.processed_at.isoformat() if e.processed_at else None} for e in rows]
+
+
+@app.patch("/api/v1/research/records/{record_id}")
+def update_record(record_id: str, data: RecordUpdateIn,
+                  x_organization_id: str = Header(alias="X-Organization-Id"),
+                  session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    record = db.scalar(select(ResearchRecord).where(
+        ResearchRecord.id == record_id,
+        ResearchRecord.organization_id == x_organization_id))
+    if not record:
+        raise HTTPException(status_code=404, detail="Research record not found")
+    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one update field is required")
+    for key, value in changes.items():
+        setattr(record, key, value.strip() if key == "title" else value)
+    record.updated_at = utcnow()
+    db.flush()
+    emit_event(db, "ResearchRecordUpdated", record.id, x_organization_id, {
+        "contract_version": "1.0", "source_product": "research-workspace",
+        "record_id": record.id, "project_id": record.project_id, "title": record.title,
+        "status": record.status, "updated_at": record.updated_at.isoformat(),
+        "organization_id": x_organization_id, "updated_by": user.id})
+    db.commit()
+    return {"id": record.id, "organization_id": record.organization_id,
+            "project_id": record.project_id, "title": record.title,
+            "record_type": record.record_type, "content": record.content,
+            "status": record.status, "created_by": record.created_by}
