@@ -5,63 +5,80 @@
 - Repository: `moja106/moja106-pinosys-ecosystem`
 - Selected baseline: `deployment/github-free-static` @ `7d9819bae3277ea8a8a743beb4ba8f7eea6fac22`
 - Working branch: `foundation/cont-003-operational-verification`
-- Status: Substantial implementation and integration testing underway; browser E2E must pass on supported runner before vertical slice can be considered verified. No production-readiness or owner-acceptance claim.
+- Verified candidate commit: `3aee6f3cfd18c5146c7b309d52a051ad422600f8`
+- Review: Draft PR #6, base `deployment/github-free-static`; not merged.
+- Status: The defined operational vertical slice passed exact-head CI and browser E2E. Broader production-readiness and owner acceptance remain separate.
 
 ## Baseline reconciliation
 
-PR #2 is stacked on CONT-001 and its head is `9c0b871e73d3a4557a1986bfdc9ddcb0ac40d17d`. Historical CI references on older commits are not evidence for the PR head unless exact-head runs confirm them.
+PR #2 is stacked on CONT-001 and its head is `9c0b871e73d3a4557a1986bfdc9ddcb0ac40d17d`. Historical CI references on older commits are not evidence for the PR head.
 
 The selected free-preview branch contains the CONT-002 head in its ancestry and adds 30 commits. It is 101 commits ahead of `main`, with `main` unchanged. PR #5 remains Draft and unmerged. PR #1 and #2 remain Draft and unmerged. The selected baseline preserves the operational implementation and GitHub Pages changes without merging any PR.
 
-## Implementation completed in this continuation
+## Implementation completed
 
-### Database and runtime
-- Added Alembic migration 0002 for durable Outbox delivery state.
-- Added Alembic migration 0003 for application audit history.
-- Added separate PostgreSQL-backed Outbox worker using row-level locking and at-least-once delivery.
-- Added retry backoff, terminal dead-letter state and owner-only replay endpoint.
-- Added owner-scoped audit history API and correlated audit records for authentication, organization creation, research project/record changes and Outbox replay.
-- Added PostgreSQL logical backup and restore scripts.
-- Corrected local Compose cookie configuration and added a separate worker service.
-- Added reproducible local startup/bootstrap documentation.
+### PostgreSQL and recovery
+- PostgreSQL 17 service in CI and dedicated PostgreSQL integration tests.
+- Alembic migration 0002 adds Outbox status, retry count, next-attempt time, error and dead-letter state.
+- Alembic migration 0003 adds application audit history.
+- Migration upgrade → downgrade to base → re-upgrade verified.
+- Logical backup/restore scripts added; CI restored a backup into a separate PostgreSQL database and verified restored rows.
+- Local Compose runs PostgreSQL, API and a separate Outbox worker; API applies migrations before serving.
+- Local owner bootstrap is one-time and uses a separate environment secret; public registration is disabled by default.
 
-### Workspace and tests
-- Added browser UI for editing research records.
-- Added a dedicated PostgreSQL integration test suite.
-- Added Playwright E2E suite for portal navigation, one-time owner bootstrap, organization/project/record workflow, independent R&D Manager projection delivery, browser edit, refresh persistence, locale switching and logout/access revocation.
-- Added separate test-only Playwright dependency.
-- Extended Full-stack CI with PostgreSQL 17 migration tests, PostgreSQL integration tests, backup/restore verification and browser E2E.
-- Pinned the E2E runner to Ubuntu 24.04 because the selected Playwright version does not support the current Ubuntu 26.04 hosted runner image.
+### Integration reliability
+- Research operations write a versioned Outbox event in the same transaction as the source record.
+- Separate PostgreSQL worker uses row locking, at-least-once delivery, bounded exponential retry, dead-letter state and owner-only replay.
+- Projection insertion is idempotent for a stable event ID; same-event redelivery regression test passes.
+- R&D Manager projection retains source product, source record, organization and source event provenance.
+- No exactly-once delivery claim is made.
 
-## Verified evidence observed
+### Identity, audit and Workspace
+- Existing scrypt password hashes, opaque hashed session tokens, HttpOnly/SameSite cookie, CSRF checks and tenant membership checks retained.
+- Registration/bootstrap/login/logout and research/organization actions now emit correlated audit entries; audit read API is owner-scoped.
+- Research record edit form added to Persian/English Workspace.
+- Session bootstrap no longer resets the selected organization on project changes; stale tenant responses are discarded during rapid organization switching.
+- Browser E2E uses a real Vite frontend, FastAPI backend and PostgreSQL database.
 
-Full-stack run `52169893040` on commit `f415c1fea54897ffed384fbde7e558fc33313f83`:
-- Frontend and container job: success — npm audit, TypeScript, ESLint, Vitest, Vite build and production Docker build.
-- Backend and migrations job: success — Python compilation, PostgreSQL 17 migration upgrade/downgrade/re-upgrade, SQLite API suite, PostgreSQL integration suite, backup and restore into a separate database.
-- Browser E2E job: failed before application startup because Playwright 1.52.0 does not support Ubuntu 26.04. This environment incompatibility was corrected by pinning that job to Ubuntu 24.04. It is not a passing browser test.
+## Exact-head verification
 
-Exact commit `7202b2fc66a4c7dc7f541c37eac0ee7209387858` also passed the independent CI workflow (npm audit, TypeScript, ESLint, Vitest and production build). A TypeScript failure on an earlier commit was fixed and is retained in the test evidence ledger.
+Candidate commit: `3aee6f3cfd18c5146c7b309d52a051ad422600f8`
 
-The final candidate commit after the Ubuntu runner correction is being revalidated. Do not treat the earlier f415 run as exact-head evidence for later commits.
+- Full-stack push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410595 — success.
+- Full-stack PR run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173417440 — success.
+- CI push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410530 — success.
 
-## Remaining implementation and verification
+Both Full-stack runs passed:
+- Python compilation.
+- PostgreSQL 17 migration upgrade/downgrade/re-upgrade.
+- SQLite unit/API regression suite.
+- PostgreSQL integration tests: persistence, tenant isolation, audit, Outbox retry/dead-letter/replay and same-event idempotency.
+- PostgreSQL backup, archive validation and restore into a separate database.
+- Frontend dependency audit, TypeScript, ESLint, Vitest and production build.
+- Production Docker image build.
+- Real-browser Playwright workflow: owner bootstrap, organization/project/record creation, independent projection delivery, browser edit, refresh persistence, Persian/English switch, logout and protected API rejection.
 
-- Successful exact-head Playwright browser E2E.
-- Explicit duplicate-event idempotency regression test.
-- Broader session expiration, cookie flags and CSRF browser assertions.
-- Login throttling and abuse protection.
-- Full membership/role management and session inventory/revocation.
-- Projection reconciliation/rebuild and operational status UI.
-- Audit of worker failures and administrative actions.
-- Security scan of final branch history and public artifact review.
-- Free public backend research; no provider activated.
-- Final SHA-256 manifest and handover package.
-- Draft PR review and owner acceptance.
+The E2E evidence artifact is attached to each Full-stack run and retained for seven days.
+
+## Acceptance gaps and deferred work
+
+- Login/bootstrap rate limiting and broader abuse protection.
+- Full role/permission administration, membership lifecycle and session inventory/revocation.
+- Password reset, email verification and MFA integrations.
+- Audit coverage for all administrative and membership actions; worker failures are in Outbox state/logs but not yet copied into AuditLog.
+- Projection reconciliation/rebuild, tombstones and stale/out-of-order event policy beyond current worker ordering.
+- Formal contract compatibility suite and projection-version management.
+- Worker health/readiness metrics and operational diagnostics UI.
+- Comprehensive penetration test, privacy/PII review and final post-change Gitleaks scan.
+- Public persistent backend is not deployed; GitHub Pages remains static-only.
+- Final SHA-256 manifest and owner handover/acceptance.
 
 ## Governance and boundaries
 
 - `main` is unchanged.
-- PRs #1, #2 and #5 remain unmerged.
-- No paid service, trial, DNS change or external hosting resource was created.
+- PR #1, #2 and #5 remain unmerged.
+- PR #6 is Draft and unmerged.
+- No paid service, trial, billing, DNS change or external hosting resource was created.
 - GitHub Pages remains static-only; no FastAPI/PostgreSQL backend is deployed publicly.
 - NCDM PiNo and GAOE runtime boundaries are unchanged.
+- No production-readiness or owner-acceptance claim is made.
