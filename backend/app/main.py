@@ -88,7 +88,7 @@ def bootstrap_owner(
     x_bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
     db: DBSession = Depends(get_db),
 ):
-    """Create the first owner exactly once using a Render-managed one-time bootstrap secret."""
+    """Create the first owner exactly once using a one-time owner bootstrap secret configured outside source control."""
     configured_token = os.getenv("BOOTSTRAP_TOKEN", "")
     if not configured_token or not x_bootstrap_token or not hmac.compare_digest(
         configured_token, x_bootstrap_token
