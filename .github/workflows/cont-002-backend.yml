@@ -192,5 +192,6 @@ jobs:
             /tmp/pinosys-outbox.log
             /tmp/pinosys-workspace-e2e.png
             /tmp/pinosys-after-project.png
+            /tmp/pinosys-after-projection.png
           if-no-files-found: ignore
           retention-days: 7
