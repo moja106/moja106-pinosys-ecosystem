@@ -19,7 +19,7 @@ Edit `.env` and replace both `POSTGRES_PASSWORD` and `BOOTSTRAP_TOKEN`. Do not c
 
 ```bash
 docker compose up --build -d
-docker compose logs -f api
+docker compose logs -f api worker
 ```
 
 3. In a second terminal, start the frontend:
