@@ -98,7 +98,7 @@ def test_workspace_browser_flow():
         expect(page.get_by_text("Updated from real browser UI")).to_be_visible()
         page.get_by_role("button", name="EN").click()
         expect(page.get_by_role("heading", name="PinoSys Workspace")).to_be_visible()
-        expect(page.get_by_text("E2E Finding")).to_be_visible()
+        expect(page.get_by_text("E2E Finding").first).to_be_visible()
         page.get_by_role("button", name="Sign out").click()
         expect(page.get_by_role("heading", name="PinoSys Workspace")).to_be_visible()
         protected = page.evaluate("fetch('/api/v1/auth/me', {credentials:'include'}).then(r => r.status)")
