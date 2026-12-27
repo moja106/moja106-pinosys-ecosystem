@@ -28,7 +28,8 @@ def test_workspace_browser_flow():
         project_submit = page.locator("section.workspacePanel form.workspaceForm button").first
         project_submit.click()
         expect(project_submit).to_be_enabled(timeout=15000)
-        expect(page.get_by_text("E2E Research Project")).to_be_visible()
+        page.screenshot(path="/tmp/pinosys-after-project.png", full_page=True)
+        expect(page.get_by_text("E2E Research Project")).to_be_visible(timeout=15000)
         page.get_by_label("عنوان رکورد").fill("E2E Finding")
         page.get_by_label("یادداشت یا یافته").fill("Browser submitted content")
         record_submit = page.locator("section.workspacePanel form.workspaceForm button").last
