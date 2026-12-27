@@ -131,14 +131,15 @@ def bootstrap_owner(
     )
     db.add(user)
     db.flush()
-    db.add(organization)
-    db.flush()
-    db.add(Membership(
-        id=str(uuid4()), organization_id=organization.id,
-        user_id=user.id, role="owner"
+    # Use ordered Core inserts for bootstrap's FK chain; this avoids relying on
+    # ORM unit-of-work ordering for the first owner/organization/membership.
+    db.execute(Organization.__table__.insert().values(
+        id=organization.id, name=organization.name, created_by=user.id, created_at=utcnow()
     ))
-    db.flush()
-    # Persist all referenced rows before inserting the audit FK row.
+    db.execute(Membership.__table__.insert().values(
+        id=str(uuid4()), organization_id=organization.id, user_id=user.id, role="owner"
+    ))
+    # The user and organization are now persisted before the audit FK row.
     write_audit(db, "auth.bootstrap.success", actor_user_id=user.id,
                 organization_id=organization.id, resource_type="organization", resource_id=organization.id)
     db.commit()
