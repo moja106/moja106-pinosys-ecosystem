@@ -63,6 +63,8 @@ def emit_event(db: DBSession, event_type: str, aggregate_id: str, org_id: str, p
 
 @app.post("/api/v1/auth/register", status_code=201)
 def register(data: RegisterIn, response: Response, db: DBSession = Depends(get_db)):
+    if os.getenv("ALLOW_PUBLIC_REGISTRATION", "false").lower() != "true":
+        raise HTTPException(status_code=403, detail="Public registration is disabled")
     email = data.email.strip().lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="Email already registered")
