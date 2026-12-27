@@ -59,6 +59,8 @@ def test_postgres_persistence_restart_and_projection():
     })
     assert record_response.status_code == 201, record_response.text
     record_id = record_response.json()["id"]
+    from app.outbox_worker import process_one
+    assert process_one() is True
 
     # A new DB session and a new HTTP client simulate process/session replacement.
     with TestingSession() as db:
@@ -74,6 +76,7 @@ def test_postgres_persistence_restart_and_projection():
     updated = new_client.patch(f"/api/v1/research/records/{record_id}", headers=headers,
                                json={"status": "review", "content": "Updated durable evidence"})
     assert updated.status_code == 200
+    assert process_one() is True
     with TestingSession() as db:
         assert db.get(ResearchRecord, record_id).content == "Updated durable evidence"
         events = db.scalars(select(OutboxEvent).where(OutboxEvent.aggregate_id == record_id)).all()
