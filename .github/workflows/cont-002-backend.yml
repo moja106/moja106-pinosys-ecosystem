@@ -181,8 +181,8 @@ jobs:
           BOOTSTRAP_TOKEN: pinosys-ci-one-time-bootstrap
           E2E_BASE_URL: http://127.0.0.1:5173
         run: python -m pytest -c pytest-e2e.ini tests/test_browser_e2e.py
-      - name: Upload browser diagnostics on failure
-        if: failure()
+      - name: Upload browser E2E evidence and diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pinosys-browser-e2e-diagnostics
@@ -191,5 +191,6 @@ jobs:
             /tmp/pinosys-vite.log
             /tmp/pinosys-outbox.log
             /tmp/pinosys-workspace-e2e.png
+            /tmp/pinosys-after-project.png
           if-no-files-found: ignore
           retention-days: 7
