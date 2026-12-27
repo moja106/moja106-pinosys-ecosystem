@@ -51,6 +51,15 @@ def test_authenticated_research_to_manager_projection_and_outbox():
     assert projections[0]["source_record_id"] == created.json()["id"]
     events = client.get("/api/v1/integration/events", headers=headers).json()
     assert len(events) == 1 and events[0]["contract_version"] == "1.0"
+    updated = client.patch("/api/v1/research/records/" + created.json()["id"],
+        headers=headers, json={"status":"review","content":"Reviewed evidence"})
+    assert updated.status_code == 200
+    assert updated.json()["status"] == "review"
+    projections = client.get("/api/v1/rdm/research-projections", headers=headers).json()
+    assert len(projections) == 2
+    assert {p["status"] for p in projections} == {"draft", "review"}
+    events = client.get("/api/v1/integration/events", headers=headers).json()
+    assert {e["event_type"] for e in events} == {"ResearchRecordCreated", "ResearchRecordUpdated"}
 
 def test_organization_isolation_and_csrf():
     csrf = register()
