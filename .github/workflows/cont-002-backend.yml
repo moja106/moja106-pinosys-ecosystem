@@ -149,6 +149,7 @@ jobs:
           COOKIE_SECURE: "false"
         run: |
           uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/pinosys-api.log 2>&1 &
+          python -m app.outbox_worker > /tmp/pinosys-outbox.log 2>&1 &
           cd ..
           npm run dev -- --host 127.0.0.1 > /tmp/pinosys-vite.log 2>&1 &
           for i in $(seq 1 60); do
@@ -173,6 +174,7 @@ jobs:
           path: |
             /tmp/pinosys-api.log
             /tmp/pinosys-vite.log
+            /tmp/pinosys-outbox.log
             /tmp/pinosys-workspace-e2e.png
           if-no-files-found: ignore
           retention-days: 7
