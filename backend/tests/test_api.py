@@ -48,6 +48,9 @@ def test_authenticated_research_to_manager_projection_and_outbox():
     persisted = client.get("/api/v1/research/records", params={"project_id":project["id"]},
                            headers=headers).json()
     assert persisted[0]["id"] == created.json()["id"]
+    from app import outbox_worker
+    outbox_worker.SessionLocal = TestingSession
+    assert outbox_worker.process_one() is True
     projections = client.get("/api/v1/rdm/research-projections", headers=headers).json()
     assert len(projections) == 1
     assert projections[0]["source_record_id"] == created.json()["id"]
@@ -57,6 +60,7 @@ def test_authenticated_research_to_manager_projection_and_outbox():
         headers=headers, json={"status":"review","content":"Reviewed evidence"})
     assert updated.status_code == 200
     assert updated.json()["status"] == "review"
+    assert outbox_worker.process_one() is True
     projections = client.get("/api/v1/rdm/research-projections", headers=headers).json()
     assert len(projections) == 2
     assert {p["status"] for p in projections} == {"draft", "review"}
