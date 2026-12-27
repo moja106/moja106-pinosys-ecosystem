@@ -117,7 +117,7 @@ jobs:
         run: docker build --tag pinosys-app:ci .
 
   browser-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:17
