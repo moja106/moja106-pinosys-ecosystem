@@ -11,9 +11,9 @@
 | A07 | Research CRUD end-to-end | Workspace forms and API create/list/update | Browser E2E workflow | Implemented; verification pending |
 | A08 | Refresh persistence | Browser reload and PostgreSQL-backed records | Browser E2E workflow | Implemented; verification pending |
 | A09 | R&D Manager source projection | Independent Outbox worker creates source-traceable projection | PostgreSQL worker tests and browser E2E | Implemented; verification pending |
-| A10 | Retry, dead-letter and replay | PostgreSQL worker; owner-only replay endpoint | Retry/dead-letter/replay integration test | Implemented; verification pending |
+| A10 | Retry, dead-letter and replay | PostgreSQL worker; owner-only replay endpoint | PostgreSQL integration suite passed on f415c1f | Tested; exact-head verification pending |
 | A11 | Idempotent event handling | Unique `source_event_id` and worker existence check | Duplicate-specific regression test still pending | Partial |
-| A12 | Audit history | Not implemented yet | None | Not started |
+| A12 | Audit history | AuditLog model, writer, correlated request IDs, owner-scoped read API | PostgreSQL audit assertions passed on f415c1f | Implemented; exact-head verification pending |
 | A13 | Unauthorized access | Session and membership checks | Existing API tests; broader negative E2E pending | Partial |
 | A14 | Backup and restore | Not implemented yet | None | Not started |
 | A15 | Versioned contract validation | Version 1.0 payload fields validated by worker | Worker tests; formal schema compatibility tests pending | Partial |
