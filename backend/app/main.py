@@ -2,8 +2,10 @@ import json
 import os
 from datetime import datetime, timezone
 from uuid import uuid4
+from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
 from .db import Base, engine, get_db
@@ -244,3 +246,10 @@ def update_record(record_id: str, data: RecordUpdateIn,
             "project_id": record.project_id, "title": record.title,
             "record_type": record.record_type, "content": record.content,
             "status": record.status, "created_by": record.created_by}
+
+
+# Serve the compiled React portal and API from one origin in production.
+# This keeps session cookies same-origin and avoids cross-origin auth complexity.
+frontend_dir = Path(__file__).parent / "static"
+if frontend_dir.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
