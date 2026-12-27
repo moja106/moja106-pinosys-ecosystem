@@ -1,6 +1,7 @@
 import os
 os.environ["DATABASE_URL"] = "sqlite://"
 os.environ["AUTO_CREATE_SCHEMA"] = "false"
+os.environ["ALLOW_PUBLIC_REGISTRATION"] = "true"
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
