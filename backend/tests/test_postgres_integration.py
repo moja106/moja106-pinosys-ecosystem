@@ -63,13 +63,24 @@ def test_postgres_persistence_restart_and_projection():
     assert audit.status_code == 200
     assert {row["action"] for row in audit.json()} >= {"research.project.created", "research.record.created"}
     from app.outbox_worker import process_one
+    from app.models import utcnow
+    assert process_one() is True
+    with TestingSession() as db:
+        event = db.scalar(select(OutboxEvent).where(OutboxEvent.aggregate_id == record_id))
+        assert event is not None
+        event.status = "pending"  # simulate at-least-once redelivery with the same event ID
+        event.processed_at = None
+        event.available_at = utcnow()
+        db.commit()
     assert process_one() is True
 
     # A new DB session and a new HTTP client simulate process/session replacement.
     with TestingSession() as db:
         assert db.get(ResearchRecord, record_id).content == "Persisted in PostgreSQL"
-        assert db.scalar(select(OutboxEvent).where(OutboxEvent.aggregate_id == record_id)) is not None
-        assert db.scalar(select(ManagerProjection).where(ManagerProjection.source_record_id == record_id)) is not None
+        event = db.scalar(select(OutboxEvent).where(OutboxEvent.aggregate_id == record_id))
+        assert event is not None
+        projections = db.scalars(select(ManagerProjection).where(ManagerProjection.source_event_id == event.id)).all()
+        assert len(projections) == 1
     new_client = TestClient(app)
     new_client.cookies.update(client.cookies)
     fetched = new_client.get("/api/v1/research/records", params={"project_id": project["id"]}, headers=headers)
