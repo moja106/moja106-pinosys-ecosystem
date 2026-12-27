@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 class RegisterIn(BaseModel):
     email: str = Field(min_length=5, max_length=320)
