@@ -29,7 +29,7 @@
 
 ## Secret scan
 
-The earlier repository-wide Gitleaks scan passed on the earlier repository state. A new scan over all reachable branches/tags is being triggered for the final CONT-003 code. Gitleaks detects supported secret patterns; it is not proof of absence of all vulnerabilities, personal data or confidential business information.
+The repository-wide Gitleaks scan passed on the exact candidate commit: push run 52173775354 and PR run 52173783668. Both scanned all reachable branch/tag history. Gitleaks detects supported secret patterns; it is not proof of absence of all vulnerabilities, personal data or confidential business information.
 
 ## Audit history
 
