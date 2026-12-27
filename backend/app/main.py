@@ -130,13 +130,15 @@ def bootstrap_owner(
         id=str(uuid4()), name="PinoSys", created_by=user.id
     )
     db.add(user)
+    db.flush()
     db.add(organization)
+    db.flush()
     db.add(Membership(
         id=str(uuid4()), organization_id=organization.id,
         user_id=user.id, role="owner"
     ))
-    # Persist referenced principal and organization before inserting the audit FK row.
     db.flush()
+    # Persist all referenced rows before inserting the audit FK row.
     write_audit(db, "auth.bootstrap.success", actor_user_id=user.id,
                 organization_id=organization.id, resource_type="organization", resource_id=organization.id)
     db.commit()
