@@ -26,9 +26,12 @@ def test_workspace_browser_flow():
         page.get_by_label("عنوان پروژه").fill("E2E Research Project")
         page.get_by_label("هدف پژوهش").fill("Verify browser to database persistence")
         page.get_by_role("button", name="ایجاد پروژه").click()
+        expect(page.get_by_text("E2E Research Project")).to_be_visible()
         page.get_by_label("عنوان رکورد").fill("E2E Finding")
         page.get_by_label("یادداشت یا یافته").fill("Browser submitted content")
-        page.get_by_role("button", name="ثبت رکورد").click()
+        record_submit = page.locator("section.workspacePanel form.workspaceForm button").last
+        expect(record_submit).to_be_enabled(timeout=15000)
+        record_submit.click()
         expect(page.get_by_text("E2E Finding")).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
         # Wait for the independent PostgreSQL-backed consumer to publish the projection.
