@@ -13,7 +13,7 @@
 | DEC-009 | TypeScript/React/Vite, PostgreSQL, REST/OpenAPI, Vitest/Playwright and containers are candidate defaults only | Implementation candidate | Initial prototype architecture note | Not locked |
 | DEC-010 | Research Workspace → R&D Manager is the leading first-slice candidate | Prior proposed implementation | Prototype architecture and Issue #4 | Validate dependencies before implementation |
 | DEC-011 | Repository count/layout is not the ecosystem architecture; one repository must not constrain all products | Clarification during CONT-001 | Logical products, deployment units and Git repositories are distinct dimensions | Binding constraint; concrete repository topology pending |
-| DEC-012 | Do not merge implementation branch into main without owner authorization | Mission execution rule | CONT-001 execution prompt | Binding |
+| DEC-012 | Do not merge implementation branch into main without owner authorization | Mission execution rule | CONT-001 execution prompt | Binding |\n| DEC-013 | FastAPI + SQLAlchemy + Alembic is the provisional backend for the first CONT-002 slice; reassess before production architecture freeze | Provisional implementation decision | ADR-013; typed API/OpenAPI and PostgreSQL migration path; trade-off is a Python runtime alongside TypeScript frontend | Provisional; not owner-accepted |
 
 ## Change control
 

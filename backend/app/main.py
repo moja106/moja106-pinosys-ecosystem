@@ -1,0 +1,246 @@
+import json
+import os
+from datetime import datetime, timezone
+from uuid import uuid4
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import select
+from sqlalchemy.orm import Session as DBSession
+from .db import Base, engine, get_db
+from .models import (Membership, Organization, OutboxEvent, ManagerProjection,
+                     ResearchProject, ResearchRecord, User, utcnow)
+from .schemas import RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn
+from .security import COOKIE_NAME, create_session, current_session, hash_password, require_csrf, verify_password
+
+app = FastAPI(title="PinoSys Platform API", version="1.0.0",
+              description="Versioned API foundation for PinoSys Shared Platform and Research Workspace.")
+origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
+                   allow_methods=["GET", "POST", "PATCH", "DELETE"],
+                   allow_headers=["Content-Type", "X-CSRF-Token", "X-Organization-Id"])
+
+@app.on_event("startup")
+def startup():
+    if os.getenv("AUTO_CREATE_SCHEMA", "false").lower() == "true":
+        Base.metadata.create_all(bind=engine)
+
+@app.get("/health/live")
+def live():
+    return {"status": "live"}
+
+@app.get("/health/ready")
+def ready(db: DBSession = Depends(get_db)):
+    from sqlalchemy import text
+    db.execute(text("SELECT 1"))
+    return {"status": "ready", "database": "reachable"}
+
+def membership_for(db: DBSession, user: User, org_id: str):
+    membership = db.scalar(select(Membership).where(
+        Membership.organization_id == org_id, Membership.user_id == user.id))
+    if not membership:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    return membership
+
+def emit_event(db: DBSession, event_type: str, aggregate_id: str, org_id: str, payload: dict):
+    event = OutboxEvent(id=str(uuid4()), event_type=event_type, contract_version="1.0",
+                        aggregate_id=aggregate_id, organization_id=org_id,
+                        payload=json.dumps(payload, ensure_ascii=False))
+    db.add(event)
+    db.flush()
+    # Transaction-local idempotent projection; durable outbox remains the integration source.
+    projection = ManagerProjection(
+        id=str(uuid4()), source_event_id=event.id, source_product="research-workspace",
+        source_record_id=aggregate_id, organization_id=org_id,
+        project_id=payload["project_id"], title=payload["title"],
+        status=payload["status"],
+        source_updated_at=datetime.fromisoformat(payload["updated_at"]))
+    db.add(projection)
+    event.processed_at = utcnow()
+    db.flush()
+    return event
+
+@app.post("/api/v1/auth/register", status_code=201)
+def register(data: RegisterIn, response: Response, db: DBSession = Depends(get_db)):
+    email = data.email.strip().lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Email already registered")
+    user = User(id=str(uuid4()), email=email, password_hash=hash_password(data.password),
+                display_name=data.display_name.strip())
+    db.add(user)
+    db.commit()
+    raw, csrf, expires = create_session(db, user.id)
+    response.set_cookie(COOKIE_NAME, raw, httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="lax", max_age=int((expires-datetime.now(timezone.utc)).total_seconds()), path="/")
+    return {"user": {"id": user.id, "email": user.email, "display_name": user.display_name},
+            "csrf_token": csrf}
+
+@app.post("/api/v1/auth/login")
+def login(data: LoginIn, response: Response, db: DBSession = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
+    if not user or not user.active or not verify_password(data.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    raw, csrf, expires = create_session(db, user.id)
+    response.set_cookie(COOKIE_NAME, raw, httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="lax", max_age=int((expires-datetime.now(timezone.utc)).total_seconds()), path="/")
+    return {"user": {"id": user.id, "email": user.email, "display_name": user.display_name},
+            "csrf_token": csrf}
+
+@app.get("/api/v1/auth/me")
+def me(session=Depends(current_session), db: DBSession = Depends(get_db)):
+    row, user = session
+    memberships = db.scalars(select(Membership).where(Membership.user_id == user.id)).all()
+    return {"user": {"id": user.id, "email": user.email, "display_name": user.display_name},
+            "csrf_token": row.csrf_token,
+            "organizations": [{"id": o.id, "name": o.name, "role": m.role}
+                              for m in memberships if (o := db.get(Organization, m.organization_id))]}
+
+@app.post("/api/v1/auth/logout")
+def logout(response: Response, session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    row, _ = session
+    db.delete(row)
+    db.commit()
+    response.delete_cookie(COOKIE_NAME, path="/")
+    return {"status": "logged_out"}
+
+@app.get("/api/v1/organizations")
+def list_organizations(session=Depends(current_session), db: DBSession = Depends(get_db)):
+    _, user = session
+    memberships = db.scalars(select(Membership).where(Membership.user_id == user.id)).all()
+    return [{"id": o.id, "name": o.name, "role": m.role}
+            for m in memberships if (o := db.get(Organization, m.organization_id))]
+
+@app.post("/api/v1/organizations", status_code=201)
+def create_organization(data: OrganizationIn, session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    _, user = session
+    org = Organization(id=str(uuid4()), name=data.name.strip(), created_by=user.id)
+    db.add(org)
+    db.flush()
+    db.add(Membership(id=str(uuid4()), organization_id=org.id, user_id=user.id, role="owner"))
+    db.commit()
+    return {"id": org.id, "name": org.name, "role": "owner"}
+
+@app.post("/api/v1/research/projects", status_code=201)
+def create_project(data: ProjectIn, x_organization_id: str = Header(alias="X-Organization-Id"),
+                   session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    now = utcnow()
+    project = ResearchProject(id=str(uuid4()), organization_id=x_organization_id,
+        title=data.title.strip(), description=data.description, objective=data.objective,
+        status=data.status, created_by=user.id, created_at=now, updated_at=now)
+    db.add(project)
+    db.commit()
+    return {"id": project.id, "organization_id": project.organization_id,
+            "title": project.title, "description": project.description,
+            "objective": project.objective, "status": project.status, "created_by": project.created_by}
+
+@app.get("/api/v1/research/projects")
+def list_projects(x_organization_id: str = Header(alias="X-Organization-Id"),
+                  session=Depends(current_session), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    rows = db.scalars(select(ResearchProject).where(
+        ResearchProject.organization_id == x_organization_id).order_by(ResearchProject.created_at.desc())).all()
+    return [{"id": p.id, "organization_id": p.organization_id, "title": p.title,
+             "description": p.description, "objective": p.objective, "status": p.status,
+             "created_by": p.created_by} for p in rows]
+
+@app.post("/api/v1/research/records", status_code=201)
+def create_record(data: RecordIn, x_organization_id: str = Header(alias="X-Organization-Id"),
+                  session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    project = db.scalar(select(ResearchProject).where(
+        ResearchProject.id == data.project_id, ResearchProject.organization_id == x_organization_id))
+    if not project:
+        raise HTTPException(status_code=404, detail="Research project not found")
+    now = utcnow()
+    record = ResearchRecord(id=str(uuid4()), organization_id=x_organization_id,
+        project_id=project.id, title=data.title.strip(), record_type=data.record_type,
+        content=data.content, status=data.status, created_by=user.id, created_at=now, updated_at=now)
+    db.add(record)
+    db.flush()
+    emit_event(db, "ResearchRecordCreated", record.id, x_organization_id, {
+        "contract_version": "1.0", "source_product": "research-workspace",
+        "record_id": record.id, "project_id": project.id, "title": record.title,
+        "status": record.status, "updated_at": now.isoformat(),
+        "organization_id": x_organization_id, "created_by": user.id})
+    db.commit()
+    return {"id": record.id, "organization_id": record.organization_id,
+            "project_id": record.project_id, "title": record.title, "record_type": record.record_type,
+            "content": record.content, "status": record.status, "created_by": record.created_by}
+
+@app.get("/api/v1/research/records")
+def list_records(project_id: str, x_organization_id: str = Header(alias="X-Organization-Id"),
+                 session=Depends(current_session), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    project = db.scalar(select(ResearchProject).where(
+        ResearchProject.id == project_id, ResearchProject.organization_id == x_organization_id))
+    if not project:
+        raise HTTPException(status_code=404, detail="Research project not found")
+    rows = db.scalars(select(ResearchRecord).where(
+        ResearchRecord.project_id == project_id, ResearchRecord.organization_id == x_organization_id
+    ).order_by(ResearchRecord.created_at.desc())).all()
+    return [{"id": r.id, "organization_id": r.organization_id, "project_id": r.project_id,
+             "title": r.title, "record_type": r.record_type, "content": r.content,
+             "status": r.status, "created_by": r.created_by} for r in rows]
+
+@app.get("/api/v1/rdm/research-projections")
+def manager_research_projections(x_organization_id: str = Header(alias="X-Organization-Id"),
+                                 session=Depends(current_session), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    rows = db.scalars(select(ManagerProjection).where(
+        ManagerProjection.organization_id == x_organization_id
+    ).order_by(ManagerProjection.received_at.desc())).all()
+    return [{"id": p.id, "source_product": p.source_product,
+             "source_record_id": p.source_record_id, "organization_id": p.organization_id,
+             "project_id": p.project_id, "title": p.title, "status": p.status,
+             "source_updated_at": p.source_updated_at.isoformat(),
+             "received_at": p.received_at.isoformat()} for p in rows]
+
+@app.get("/api/v1/integration/events")
+def list_events(x_organization_id: str = Header(alias="X-Organization-Id"),
+                session=Depends(current_session), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    rows = db.scalars(select(OutboxEvent).where(
+        OutboxEvent.organization_id == x_organization_id
+    ).order_by(OutboxEvent.created_at.desc()).limit(100)).all()
+    return [{"event_id": e.id, "event_type": e.event_type, "contract_version": e.contract_version,
+             "aggregate_id": e.aggregate_id, "organization_id": e.organization_id,
+             "payload": json.loads(e.payload), "created_at": e.created_at.isoformat(),
+             "processed_at": e.processed_at.isoformat() if e.processed_at else None} for e in rows]
+
+
+@app.patch("/api/v1/research/records/{record_id}")
+def update_record(record_id: str, data: RecordUpdateIn,
+                  x_organization_id: str = Header(alias="X-Organization-Id"),
+                  session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership_for(db, user, x_organization_id)
+    record = db.scalar(select(ResearchRecord).where(
+        ResearchRecord.id == record_id,
+        ResearchRecord.organization_id == x_organization_id))
+    if not record:
+        raise HTTPException(status_code=404, detail="Research record not found")
+    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one update field is required")
+    for key, value in changes.items():
+        setattr(record, key, value.strip() if key == "title" else value)
+    record.updated_at = utcnow()
+    db.flush()
+    emit_event(db, "ResearchRecordUpdated", record.id, x_organization_id, {
+        "contract_version": "1.0", "source_product": "research-workspace",
+        "record_id": record.id, "project_id": record.project_id, "title": record.title,
+        "status": record.status, "updated_at": record.updated_at.isoformat(),
+        "organization_id": x_organization_id, "updated_by": user.id})
+    db.commit()
+    return {"id": record.id, "organization_id": record.organization_id,
+            "project_id": record.project_id, "title": record.title,
+            "record_type": record.record_type, "content": record.content,
+            "status": record.status, "created_by": record.created_by}
