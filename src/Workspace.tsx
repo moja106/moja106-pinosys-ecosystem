@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 type User = { id: string; email: string; display_name: string };
 type Org = { id: string; name: string; role: string };
@@ -88,7 +88,7 @@ export default function Workspace() {
   // Re-running it when refreshWorkspace changes would reset the selected organization to the first membership.
   const loadSessionRef = useRef(loadSession);
   loadSessionRef.current = loadSession;
-  useEffect(() => { loadSessionRef.current().catch(e => setMessage(e.message)); }, []);
+  useEffect(() => { loadSessionRef.current().catch(e => setMessage(e instanceof Error ? e.message : "Request failed")); }, []);
 
   async function submitAuth(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
