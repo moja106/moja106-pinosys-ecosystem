@@ -5,48 +5,63 @@
 - Repository: `moja106/moja106-pinosys-ecosystem`
 - Selected baseline: `deployment/github-free-static` @ `7d9819bae3277ea8a8a743beb4ba8f7eea6fac22`
 - Working branch: `foundation/cont-003-operational-verification`
-- Status: In progress; no production-readiness or owner-acceptance claim.
+- Status: Substantial implementation and integration testing underway; browser E2E must pass on supported runner before vertical slice can be considered verified. No production-readiness or owner-acceptance claim.
 
 ## Baseline reconciliation
 
-PR #2 is stacked on CONT-001 and its head is `9c0b871e73d3a4557a1986bfdc9ddcb0ac40d17d`. Its previous successful CI references include earlier commits; they are not evidence for the PR head unless exact-head runs confirm them.
+PR #2 is stacked on CONT-001 and its head is `9c0b871e73d3a4557a1986bfdc9ddcb0ac40d17d`. Historical CI references on older commits are not evidence for the PR head unless exact-head runs confirm them.
 
-The selected free-preview branch contains the CONT-002 head in its ancestry and adds 30 commits. It is 101 commits ahead of `main`, with `main` unchanged. PR #5 remains Draft and unmerged. PR #1 and #2 remain Draft and unmerged. The selected baseline therefore preserves the operational implementation and the current GitHub Pages deployment changes without merging any PR.
+The selected free-preview branch contains the CONT-002 head in its ancestry and adds 30 commits. It is 101 commits ahead of `main`, with `main` unchanged. PR #5 remains Draft and unmerged. PR #1 and #2 remain Draft and unmerged. The selected baseline preserves the operational implementation and GitHub Pages changes without merging any PR.
 
-## Verified baseline facts
+## Implementation completed in this continuation
 
-- Repository visibility: public.
-- Pages source: GitHub Actions (owner-confirmed screenshot).
-- Pages environment restriction: removed (owner-confirmed screenshot).
-- Public static preview: https://moja106.github.io/moja106-pinosys-ecosystem/
-- Full-stack CI definition includes PostgreSQL 17 service and Alembic upgrade/downgrade/upgrade; prior PR descriptions also disclose older SQLite-only testing. Exact-head reruns are required.
-- Existing Outbox currently creates a projection synchronously in the request transaction. It is not yet an asynchronous retry/replay dispatcher.
-- Existing frontend creates and lists research records but does not expose record editing. Registration/bootstrap and UI flow require E2E verification.
-- Existing test_api.py forces SQLite; PostgreSQL coverage must run in a separate test process/suite.
+### Database and runtime
+- Added Alembic migration 0002 for durable Outbox delivery state.
+- Added Alembic migration 0003 for application audit history.
+- Added separate PostgreSQL-backed Outbox worker using row-level locking and at-least-once delivery.
+- Added retry backoff, terminal dead-letter state and owner-only replay endpoint.
+- Added owner-scoped audit history API and correlated audit records for authentication, organization creation, research project/record changes and Outbox replay.
+- Added PostgreSQL logical backup and restore scripts.
+- Corrected local Compose cookie configuration and added a separate worker service.
+- Added reproducible local startup/bootstrap documentation.
 
-## Work completed in CONT-003
+### Workspace and tests
+- Added browser UI for editing research records.
+- Added a dedicated PostgreSQL integration test suite.
+- Added Playwright E2E suite for portal navigation, one-time owner bootstrap, organization/project/record workflow, independent R&D Manager projection delivery, browser edit, refresh persistence, locale switching and logout/access revocation.
+- Added separate test-only Playwright dependency.
+- Extended Full-stack CI with PostgreSQL 17 migration tests, PostgreSQL integration tests, backup/restore verification and browser E2E.
+- Pinned the E2E runner to Ubuntu 24.04 because the selected Playwright version does not support the current Ubuntu 26.04 hosted runner image.
 
-- Created this continuation branch from the selected baseline.
-- Added a dedicated PostgreSQL integration test suite using a separately configured PostgreSQL engine.
-- Added an initial browser E2E suite for the real portal → Workspace → owner bootstrap → organization → project → research record → R&D Manager projection → refresh → locale → logout path.
-- Added a separate pytest configuration for browser E2E.
+## Verified evidence observed
 
-## Evidence
+Full-stack run `52169893040` on commit `f415c1fea54897ffed384fbde7e558fc33313f83`:
+- Frontend and container job: success — npm audit, TypeScript, ESLint, Vitest, Vite build and production Docker build.
+- Backend and migrations job: success — Python compilation, PostgreSQL 17 migration upgrade/downgrade/re-upgrade, SQLite API suite, PostgreSQL integration suite, backup and restore into a separate database.
+- Browser E2E job: failed before application startup because Playwright 1.52.0 does not support Ubuntu 26.04. This environment incompatibility was corrected by pinning that job to Ubuntu 24.04. It is not a passing browser test.
 
-Exact baseline:
-- CI run 52168883516: queued at initial inspection.
-- Pages run 52166166459: completed successfully.
+Exact commit `7202b2fc66a4c7dc7f541c37eac0ee7209387858` also passed the independent CI workflow (npm audit, TypeScript, ESLint, Vitest and production build). A TypeScript failure on an earlier commit was fixed and is retained in the test evidence ledger.
 
-Exact continuation commit and run links will be appended after each commit and CI completion.
+The final candidate commit after the Ubuntu runner correction is being revalidated. Do not treat the earlier f415 run as exact-head evidence for later commits.
 
-## Acceptance state
+## Remaining implementation and verification
 
-No acceptance criterion is marked Verified merely because code has been added. PostgreSQL execution, browser execution, security hardening, Outbox recovery, audit, backup/restore and exact-head CI remain pending until supported by run evidence.
+- Successful exact-head Playwright browser E2E.
+- Explicit duplicate-event idempotency regression test.
+- Broader session expiration, cookie flags and CSRF browser assertions.
+- Login throttling and abuse protection.
+- Full membership/role management and session inventory/revocation.
+- Projection reconciliation/rebuild and operational status UI.
+- Audit of worker failures and administrative actions.
+- Security scan of final branch history and public artifact review.
+- Free public backend research; no provider activated.
+- Final SHA-256 manifest and handover package.
+- Draft PR review and owner acceptance.
 
-## Known defects observed in baseline
+## Governance and boundaries
 
-- Outbox delivery and R&D Manager projection are synchronous in the source request; retry, dead-letter, replay and independent consumer are absent.
-- Record editing exists at API level but not in Workspace UI.
-- Existing test suite uses SQLite; PostgreSQL-specific integration tests are required.
-- Login throttling and a complete audit trail are absent.
-- Current workspace flow and browser session restoration require E2E verification.
+- `main` is unchanged.
+- PRs #1, #2 and #5 remain unmerged.
+- No paid service, trial, DNS change or external hosting resource was created.
+- GitHub Pages remains static-only; no FastAPI/PostgreSQL backend is deployed publicly.
+- NCDM PiNo and GAOE runtime boundaries are unchanged.
