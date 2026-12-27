@@ -89,7 +89,7 @@ jobs:
           sh scripts/backup-postgres.sh
           createdb --host=localhost --username=postgres pinosys_restore
           sh scripts/restore-postgres.sh
-          restored_count=$(psql "$RESTORE_DATABASE_URL" -Atc "SELECT count(*) FROM research_records")
+          restored_count=$(psql "$RESTORE_DATABASE_URL" -Atc "SELECT count(*) FROM users")
           test "$restored_count" -gt 0
 
   frontend-and-container:
