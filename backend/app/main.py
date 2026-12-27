@@ -10,13 +10,30 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
 from .db import Base, engine, get_db
+from .audit import reset_request_id, set_request_id, write_audit
 from .models import (Membership, Organization, OutboxEvent, ManagerProjection,
-                     ResearchProject, ResearchRecord, User, utcnow)
+                     ResearchProject, ResearchRecord, User, AuditLog, utcnow)
 from .schemas import RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn
 from .security import COOKIE_NAME, create_session, current_session, hash_password, require_csrf, verify_password
 
 app = FastAPI(title="PinoSys Platform API", version="1.0.0",
               description="Versioned API foundation for PinoSys Shared Platform and Research Workspace.")
+
+@app.middleware("http")
+async def request_correlation(request, call_next):
+    supplied = request.headers.get("X-Request-ID", "")
+    try:
+        request_id = str(__import__("uuid").UUID(supplied)) if supplied else str(uuid4())
+    except ValueError:
+        request_id = str(uuid4())
+    token = set_request_id(request_id)
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        reset_request_id(token)
+
 origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if x.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
                    allow_methods=["GET", "POST", "PATCH", "DELETE"],
@@ -66,6 +83,8 @@ def register(data: RegisterIn, response: Response, db: DBSession = Depends(get_d
     user = User(id=str(uuid4()), email=email, password_hash=hash_password(data.password),
                 display_name=data.display_name.strip())
     db.add(user)
+    db.flush()
+    write_audit(db, "auth.register.success", actor_user_id=user.id, resource_type="user", resource_id=user.id)
     db.commit()
     raw, csrf, expires = create_session(db, user.id)
     response.set_cookie(COOKIE_NAME, raw, httponly=True,
@@ -116,6 +135,8 @@ def bootstrap_owner(
         id=str(uuid4()), organization_id=organization.id,
         user_id=user.id, role="owner"
     ))
+    write_audit(db, "auth.bootstrap.success", actor_user_id=user.id,
+                organization_id=organization.id, resource_type="organization", resource_id=organization.id)
     db.commit()
 
     raw, csrf, expires = create_session(db, user.id)
@@ -135,7 +156,11 @@ def bootstrap_owner(
 def login(data: LoginIn, response: Response, db: DBSession = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
     if not user or not user.active or not verify_password(data.password, user.password_hash):
+        write_audit(db, "auth.login.failure", outcome="failure", metadata={"reason": "invalid_credentials"})
+        db.commit()
         raise HTTPException(status_code=401, detail="Invalid credentials")
+    write_audit(db, "auth.login.success", actor_user_id=user.id, resource_type="user", resource_id=user.id)
+    db.commit()
     raw, csrf, expires = create_session(db, user.id)
     response.set_cookie(COOKIE_NAME, raw, httponly=True,
         secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
@@ -155,6 +180,7 @@ def me(session=Depends(current_session), db: DBSession = Depends(get_db)):
 @app.post("/api/v1/auth/logout")
 def logout(response: Response, session=Depends(require_csrf), db: DBSession = Depends(get_db)):
     row, _ = session
+    write_audit(db, "auth.logout", actor_user_id=row.user_id, resource_type="session", resource_id=row.id)
     db.delete(row)
     db.commit()
     response.delete_cookie(COOKIE_NAME, path="/")
@@ -174,6 +200,8 @@ def create_organization(data: OrganizationIn, session=Depends(require_csrf), db:
     db.add(org)
     db.flush()
     db.add(Membership(id=str(uuid4()), organization_id=org.id, user_id=user.id, role="owner"))
+    write_audit(db, "organization.created", actor_user_id=user.id, organization_id=org.id,
+                resource_type="organization", resource_id=org.id)
     db.commit()
     return {"id": org.id, "name": org.name, "role": "owner"}
 
@@ -187,6 +215,8 @@ def create_project(data: ProjectIn, x_organization_id: str = Header(alias="X-Org
         title=data.title.strip(), description=data.description, objective=data.objective,
         status=data.status, created_by=user.id, created_at=now, updated_at=now)
     db.add(project)
+    write_audit(db, "research.project.created", actor_user_id=user.id,
+                organization_id=x_organization_id, resource_type="research_project", resource_id=project.id)
     db.commit()
     return {"id": project.id, "organization_id": project.organization_id,
             "title": project.title, "description": project.description,
@@ -223,6 +253,8 @@ def create_record(data: RecordIn, x_organization_id: str = Header(alias="X-Organ
         "record_id": record.id, "project_id": project.id, "title": record.title,
         "status": record.status, "updated_at": now.isoformat(),
         "organization_id": x_organization_id, "created_by": user.id})
+    write_audit(db, "research.record.created", actor_user_id=user.id,
+                organization_id=x_organization_id, resource_type="research_record", resource_id=record.id)
     db.commit()
     return {"id": record.id, "organization_id": record.organization_id,
             "project_id": record.project_id, "title": record.title, "record_type": record.record_type,
@@ -257,6 +289,24 @@ def manager_research_projections(x_organization_id: str = Header(alias="X-Organi
              "project_id": p.project_id, "title": p.title, "status": p.status,
              "source_updated_at": p.source_updated_at.isoformat(),
              "received_at": p.received_at.isoformat()} for p in rows]
+
+
+@app.get("/api/v1/audit")
+def list_audit(x_organization_id: str = Header(alias="X-Organization-Id"),
+               session=Depends(current_session), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership = membership_for(db, user, x_organization_id)
+    if membership.role != "owner":
+        raise HTTPException(status_code=403, detail="Owner permission required")
+    rows = db.scalars(select(AuditLog).where(
+        AuditLog.organization_id == x_organization_id
+    ).order_by(AuditLog.created_at.desc()).limit(200)).all()
+    return [{
+        "id": row.id, "actor_user_id": row.actor_user_id, "organization_id": row.organization_id,
+        "action": row.action, "resource_type": row.resource_type, "resource_id": row.resource_id,
+        "outcome": row.outcome, "request_id": row.request_id,
+        "metadata": json.loads(row.metadata_json), "created_at": row.created_at.isoformat(),
+    } for row in rows]
 
 @app.get("/api/v1/integration/events")
 def list_events(x_organization_id: str = Header(alias="X-Organization-Id"),
@@ -296,6 +346,9 @@ def update_record(record_id: str, data: RecordUpdateIn,
         "record_id": record.id, "project_id": record.project_id, "title": record.title,
         "status": record.status, "updated_at": record.updated_at.isoformat(),
         "organization_id": x_organization_id, "updated_by": user.id})
+    write_audit(db, "research.record.updated", actor_user_id=user.id,
+                organization_id=x_organization_id, resource_type="research_record", resource_id=record.id,
+                metadata={"changed_fields": sorted(changes.keys())})
     db.commit()
     return {"id": record.id, "organization_id": record.organization_id,
             "project_id": record.project_id, "title": record.title,
@@ -321,6 +374,8 @@ def replay_event(event_id: str, x_organization_id: str = Header(alias="X-Organiz
     event.dead_lettered_at = None
     event.last_error = None
     event.processed_at = None
+    write_audit(db, "integration.event.replayed", actor_user_id=user.id,
+                organization_id=x_organization_id, resource_type="outbox_event", resource_id=event.id)
     db.commit()
     return {"event_id": event.id, "status": event.status}
 
