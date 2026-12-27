@@ -39,27 +39,13 @@ def test_workspace_browser_flow():
 
         # Verify the same browser session can switch locale without losing the session.
         page.screenshot(path="/tmp/pinosys-workspace-e2e.png", full_page=True)
-        updated = page.evaluate("""async () => {
-          const login = await fetch('/api/v1/auth/login', {
-            method: 'POST', credentials: 'include', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({email:'e2e-owner@example.test', password:'correct horse battery staple'})
-          });
-          const session = await login.json();
-          const projects = await fetch('/api/v1/research/projects', {credentials:'include',headers:{'X-Organization-Id':document.querySelector('.workspaceSectionHead select').value}});
-          const projectRows = await projects.json();
-          const records = await fetch('/api/v1/research/records?project_id=' + encodeURIComponent(projectRows[0].id), {credentials:'include',headers:{'X-Organization-Id':document.querySelector('.workspaceSectionHead select').value}});
-          const recordRows = await records.json();
-          const response = await fetch('/api/v1/research/records/' + recordRows[0].id, {
-            method: 'PATCH', credentials: 'include',
-            headers: {'Content-Type':'application/json','X-CSRF-Token':session.csrf_token,'X-Organization-Id':document.querySelector('.workspaceSectionHead select').value},
-            body: JSON.stringify({content:'Updated from real browser'})
-          });
-          return {status: response.status, body: await response.json()};
-        }""")
-        assert updated["status"] == 200
+        page.locator(".workspaceListItem button.textButton").click()
+        page.locator(".workspaceListItem form textarea").fill("Updated from real browser UI")
+        page.get_by_role("button", name="ذخیره تغییرات").click()
+        expect(page.get_by_text("Updated from real browser UI")).to_be_visible()
         page.reload(wait_until="networkidle")
         page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
-        expect(page.get_by_text("Updated from real browser")).to_be_visible()
+        expect(page.get_by_text("Updated from real browser UI")).to_be_visible()
         page.get_by_role("button", name="EN").click()
         expect(page.get_by_role("heading", name="PinoSys Workspace")).to_be_visible()
         expect(page.get_by_text("E2E Finding")).to_be_visible()
