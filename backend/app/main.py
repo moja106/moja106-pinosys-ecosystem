@@ -45,20 +45,14 @@ def membership_for(db: DBSession, user: User, org_id: str):
     return membership
 
 def emit_event(db: DBSession, event_type: str, aggregate_id: str, org_id: str, payload: dict):
-    event = OutboxEvent(id=str(uuid4()), event_type=event_type, contract_version="1.0",
-                        aggregate_id=aggregate_id, organization_id=org_id,
-                        payload=json.dumps(payload, ensure_ascii=False))
+    """Persist the domain event in the same transaction as its source record."""
+    event = OutboxEvent(
+        id=str(uuid4()), event_type=event_type, contract_version="1.0",
+        aggregate_id=aggregate_id, organization_id=org_id,
+        payload=json.dumps(payload, ensure_ascii=False), status="pending",
+        attempts=0, available_at=utcnow(),
+    )
     db.add(event)
-    db.flush()
-    # Transaction-local idempotent projection; durable outbox remains the integration source.
-    projection = ManagerProjection(
-        id=str(uuid4()), source_event_id=event.id, source_product="research-workspace",
-        source_record_id=aggregate_id, organization_id=org_id,
-        project_id=payload["project_id"], title=payload["title"],
-        status=payload["status"],
-        source_updated_at=datetime.fromisoformat(payload["updated_at"]))
-    db.add(projection)
-    event.processed_at = utcnow()
     db.flush()
     return event
 
@@ -275,6 +269,7 @@ def list_events(x_organization_id: str = Header(alias="X-Organization-Id"),
     return [{"event_id": e.id, "event_type": e.event_type, "contract_version": e.contract_version,
              "aggregate_id": e.aggregate_id, "organization_id": e.organization_id,
              "payload": json.loads(e.payload), "created_at": e.created_at.isoformat(),
+             "status": e.status, "attempts": e.attempts, "last_error": e.last_error,
              "processed_at": e.processed_at.isoformat() if e.processed_at else None} for e in rows]
 
 
@@ -306,6 +301,28 @@ def update_record(record_id: str, data: RecordUpdateIn,
             "project_id": record.project_id, "title": record.title,
             "record_type": record.record_type, "content": record.content,
             "status": record.status, "created_by": record.created_by}
+
+@app.post("/api/v1/integration/events/{event_id}/replay")
+def replay_event(event_id: str, x_organization_id: str = Header(alias="X-Organization-Id"),
+                 session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    _, user = session
+    membership = membership_for(db, user, x_organization_id)
+    if membership.role != "owner":
+        raise HTTPException(status_code=403, detail="Owner permission required")
+    event = db.scalar(select(OutboxEvent).where(
+        OutboxEvent.id == event_id, OutboxEvent.organization_id == x_organization_id))
+    if event is None:
+        raise HTTPException(status_code=404, detail="Integration event not found")
+    if event.status != "dead_letter":
+        raise HTTPException(status_code=409, detail="Only dead-letter events can be replayed")
+    event.status = "pending"
+    event.attempts = 0
+    event.available_at = utcnow()
+    event.dead_lettered_at = None
+    event.last_error = None
+    event.processed_at = None
+    db.commit()
+    return {"event_id": event.id, "status": event.status}
 
 
 # Serve the compiled React portal and API from one origin in production.
