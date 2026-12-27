@@ -29,6 +29,12 @@
 
 The earlier repository-wide Gitleaks scan passed on the earlier repository state. It is not proof of absence of all vulnerabilities or personal information. Re-run secret scanning after CONT-003 changes and review screenshots, fixtures, logs and public docs before final delivery.
 
+## Audit history
+
+An append-only application audit table and writer are now implemented. Successful registration/bootstrap/login/logout, organization creation, research project/record creation and updates, and owner-triggered Outbox replay are recorded. Request correlation IDs are attached to responses and associated audit entries. Audit reads are owner-scoped. The application exposes no ordinary update/delete endpoint for audit rows; database administrators remain outside this application-level immutability boundary.
+
+Failed login attempts are recorded without storing passwords or tokens. Outbox processing failures are retained in the event's retry/dead-letter state and structured worker logs; they are not yet copied into the audit table.
+
 ## Assessment
 
 Security hardening is partial. The current state is not production-ready and must not be described as such.
