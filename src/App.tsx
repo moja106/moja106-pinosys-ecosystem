@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Workspace from "./Workspace";
 import { filterProducts, products, type Domain } from "./catalog";
 
 type Locale = "fa" | "en";
@@ -47,11 +48,10 @@ const copy = {
 
 const filters: Filter[] = ["all", "research", "technology", "product", "management"];
 
-export default function App() {
+function Portal() {
   const [locale, setLocale] = useState<Locale>("fa");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
-  const [notice, setNotice] = useState(false);
   const t = copy[locale];
   const visibleProducts = useMemo(() => filterProducts(products, query, filter), [query, filter]);
   const labels: Record<Filter, string> = {
@@ -128,11 +128,20 @@ export default function App() {
 
         <section className="workspaceSection">
           <div><p className="eyebrow">PINOSYS WORKSPACE</p><h2>{t.workspace}</h2><p>{t.unavailable}</p></div>
-          <button className="button buttonOutline" onClick={() => setNotice(true)}>{t.workspace}<span aria-hidden="true">↗</span></button>
-          {notice && <p className="notice" role="status">{t.unavailable}</p>}
+          <a className="button buttonOutline" href="#workspace">{t.workspace}<span aria-hidden="true">↗</span></a>
         </section>
       </main>
       <footer className="footer"><a className="wordmark" href="#top"><span className="mark">P</span><span>PinoSys</span></a><span>{t.footer}</span><span>© PinoSys</span></footer>
     </div>
   );
+}
+
+export default function App() {
+  const [workspace, setWorkspace] = useState(window.location.hash === "#workspace");
+  useEffect(() => {
+    const update = () => setWorkspace(window.location.hash === "#workspace");
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  return workspace ? <Workspace /> : <Portal />;
 }
