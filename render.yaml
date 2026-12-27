@@ -34,5 +34,5 @@ databases:
     plan: 0.1c-256mb
     region: frankfurt
     postgresMajorVersion: "17"
-    diskSizeGB: 15
+    diskSizeGB: 5
     ipAllowList: []
