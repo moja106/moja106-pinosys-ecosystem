@@ -31,10 +31,11 @@ export default function Workspace() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [registerMode, setRegisterMode] = useState(false);
+  const [bootstrapToken, setBootstrapToken] = useState("");
   const [locale, setLocale] = useState<"fa" | "en">("fa");
   const t = locale === "fa" ? {
     title:"فضای کار PinoSys", subtitle:"محیط عملیاتی پژوهش و مدیریت تحقیق و توسعه",
-    login:"ورود", register:"ایجاد حساب", name:"نام نمایشی", email:"ایمیل", password:"گذرواژه (حداقل ۱۲ نویسه)",
+    login:"ورود", register:"راه‌اندازی مالک اولیه", bootstrapToken:"کلید راه‌اندازی اولیه", name:"نام نمایشی", email:"ایمیل", password:"گذرواژه (حداقل ۱۲ نویسه)",
     submit:"ادامه", logout:"خروج", org:"سازمان", orgNew:"نام سازمان جدید", createOrg:"ایجاد سازمان",
     projects:"پروژه‌های پژوهشی", projectNew:"عنوان پروژه", objective:"هدف پژوهش", createProject:"ایجاد پروژه",
     records:"سوابق پژوهش", recordNew:"عنوان رکورد", content:"یادداشت یا یافته", createRecord:"ثبت رکورد",
@@ -42,7 +43,7 @@ export default function Workspace() {
     back:"بازگشت به وب‌سایت", loading:"در حال دریافت اطلاعات...", noOrg:"برای شروع، یک سازمان ایجاد کنید.",
   } : {
     title:"PinoSys Workspace", subtitle:"Operational research and R&D environment",
-    login:"Sign in", register:"Create account", name:"Display name", email:"Email", password:"Password (12+ characters)",
+    login:"Sign in", register:"Initial owner setup", bootstrapToken:"One-time setup key", name:"Display name", email:"Email", password:"Password (12+ characters)",
     submit:"Continue", logout:"Sign out", org:"Organization", orgNew:"New organization name", createOrg:"Create organization",
     projects:"Research projects", projectNew:"Project title", objective:"Research objective", createProject:"Create project",
     records:"Research records", recordNew:"Record title", content:"Note or finding", createRecord:"Save record",
@@ -84,8 +85,10 @@ export default function Workspace() {
   async function submitAuth(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
     try {
-      const response = await api(registerMode ? "/api/v1/auth/register" : "/api/v1/auth/login", {
-        method:"POST", body:JSON.stringify(registerMode
+      const response = await api(registerMode ? "/api/v1/auth/bootstrap" : "/api/v1/auth/login", {
+        method:"POST",
+        headers: registerMode ? {"X-Bootstrap-Token":bootstrapToken} : {},
+        body:JSON.stringify(registerMode
           ? { email, password, display_name:displayName }
           : { email, password }),
       });
@@ -164,7 +167,7 @@ export default function Workspace() {
       {message && <p className="workspaceMessage" role="alert">{message}</p>}
       {!user ? <form className="workspacePanel authPanel" onSubmit={submitAuth}>
         <h2>{registerMode ? t.register : t.login}</h2>
-        {registerMode && <label>{t.name}<input required value={displayName} onChange={e=>setDisplayName(e.target.value)} /></label>}
+        {registerMode && <><label>{t.name}<input required value={displayName} onChange={e=>setDisplayName(e.target.value)} /></label><label>{t.bootstrapToken}<input required type="password" autoComplete="off" value={bootstrapToken} onChange={e=>setBootstrapToken(e.target.value)} /></label></>}
         <label>{t.email}<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
         <label>{t.password}<input required type="password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} /></label>
         <button className="button buttonDark" disabled={busy}>{busy ? t.loading : t.submit}</button>
