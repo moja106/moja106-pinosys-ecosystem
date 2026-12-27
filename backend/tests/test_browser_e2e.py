@@ -9,7 +9,7 @@ def test_workspace_browser_flow():
         browser = p.chromium.launch()
         page = browser.new_page()
         page.goto(BASE_URL, wait_until="networkidle")
-        page.get_by_role("link", name="Workspace").click()
+        page.locator('a[href="#workspace"]').click()
         expect(page.get_by_role("heading", name="فضای کار PinoSys")).to_be_visible()
 
         page.get_by_role("button", name="راه‌اندازی مالک اولیه").click()
@@ -33,10 +33,12 @@ def test_workspace_browser_flow():
         expect(page.get_by_text("research-workspace")).to_be_visible()
 
         page.reload(wait_until="networkidle")
+        page.locator(".workspaceSectionHead select").select_option(label="E2E Research Org")
         expect(page.get_by_text("E2E Finding")).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
 
         # Verify the same browser session can switch locale without losing the session.
+        page.screenshot(path="/tmp/pinosys-workspace-e2e.png", full_page=True)
         page.get_by_role("button", name="EN").click()
         expect(page.get_by_role("heading", name="PinoSys Workspace")).to_be_visible()
         expect(page.get_by_text("E2E Finding")).to_be_visible()
