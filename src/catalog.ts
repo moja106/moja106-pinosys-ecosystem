@@ -1,5 +1,5 @@
 export type Domain = "research" | "technology" | "product" | "management";
-export type Maturity = "in-design" | "planned";
+export type Maturity = "concept" | "research" | "design" | "development" | "implemented" | "tested" | "verified" | "operational";
 
 export interface Product {
   id: string;
@@ -10,8 +10,8 @@ export interface Product {
 }
 
 export const products: Product[] = [
-  { id: "PS-R-01", name: "Research Workspace", domain: "research", maturity: "in-design", description: { fa: "محیط مدیریت مسئله، پرسش، فرضیه، فعالیت و خروجی پژوهشی.", en: "A workspace for research questions, hypotheses, activities and outputs." } },
-  { id: "PS-R-02", name: "Literature Review", domain: "research", maturity: "planned", description: { fa: "گردآوری، غربالگری، ارزیابی و ترکیب منابع علمی.", en: "Collect, screen, assess and synthesize scholarly literature." } },
+  { id: "PS-R-01", name: "Research Workspace", domain: "research", maturity: "development", description: { fa: "محیط مدیریت مسئله، پرسش، فرضیه، فعالیت و خروجی پژوهشی.", en: "A workspace for research questions, hypotheses, activities and outputs." } },
+  { id: "PS-R-02", name: "Literature Review", domain: "research", maturity: "concept", description: { fa: "گردآوری، غربالگری، ارزیابی و ترکیب منابع علمی.", en: "Collect, screen, assess and synthesize scholarly literature." } },
   { id: "PS-R-03", name: "Research Data Manager", domain: "research", maturity: "planned", description: { fa: "مدیریت داده‌های پژوهشی، منشأ، نسخه‌ها و دسترسی.", en: "Manage research datasets, provenance, versions and access." } },
   { id: "PS-T-01", name: "Technology Scouting", domain: "technology", maturity: "planned", description: { fa: "پایش و ارزیابی فناوری‌ها و روندهای نوظهور.", en: "Monitor and assess technologies and emerging trends." } },
   { id: "PS-T-02", name: "Technology Readiness", domain: "technology", maturity: "planned", description: { fa: "ارزیابی بلوغ فناوری و شواهد آمادگی.", en: "Assess technology maturity and readiness evidence." } },
