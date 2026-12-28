@@ -2,7 +2,7 @@ name: Full-stack validation
 
 on:
   pull_request:
-    branches: ["main", "deployment/github-free-static", "foundation/**"]
+    branches: ["main", "deployment/github-free-static", "foundation/**", "evolution/**"]
     paths:
       - "src/**"
       - "backend/**"
