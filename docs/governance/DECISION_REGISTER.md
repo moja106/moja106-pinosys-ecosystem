@@ -16,7 +16,7 @@
 | DEC-012 | Do not merge implementation branch into main without owner authorization | Mission execution rule | CONT-001 execution prompt | Binding |
 | DEC-013 | FastAPI + SQLAlchemy + Alembic is the provisional backend for the first CONT-002 slice; reassess before production architecture freeze | Provisional implementation decision | ADR-013; typed API/OpenAPI and PostgreSQL migration path; trade-off is a Python runtime alongside TypeScript frontend | Provisional; not owner-accepted |
 | DEC-014 | Repository `moja106/moja106-pinosys-ecosystem` is intentionally public | Explicit owner confirmation on 2026-12-28 | Owner clarification in CONT-004 | Binding; do not treat public visibility as a blocker or change it |
-| DEC-015 | Authentication endpoint throttling uses database-backed atomic fixed-window buckets for PostgreSQL and SQLite | Reversible security implementation decision | CONT-004; migration 0004 and rate-limit tests | Implemented; exact-head CI verification pending |
+| DEC-015 | Authentication endpoint throttling uses database-backed atomic fixed-window buckets for PostgreSQL and SQLite | Reversible security implementation decision | CONT-004; migration 0004 and rate-limit tests | Tested and verified at exact candidate 3fc4de0f74e5a9bf049522192643ce22c1b5861f; broader production controls remain incomplete |
 | DEC-016 | Product maturity uses Concept → Research → Design → Development → Implemented → Tested → Verified → Operational | Mission-defined maturity model | CONT-004; `docs/products/PRODUCT_MATURITY.md` | Binding; catalog states remain evidence-based |
 
 ## Change control
