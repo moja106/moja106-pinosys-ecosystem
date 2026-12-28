@@ -11,7 +11,7 @@
 
 ## Repository identity and visibility
 
-Live GitHub metadata reports visibility=public (private=false), default branch main, main head d464307327e416fbf58a26f0292c05f7b0774d2a, repository created 2026-12-27T15:07:19Z, last push 2026-12-27T21:27:02Z. This contradicts earlier GAOE Issue #4 comments and PinoSys governance documentation that described the repository as private. Owner intent is unknown. Visibility was not changed. Public exposure review is an owner-dependent security blocker.
+Live GitHub metadata reports visibility=public (private=false), default branch main, main head d464307327e416fbf58a26f0292c05f7b0774d2a, repository created 2026-12-27T15:07:19Z, last push 2026-12-27T21:27:02Z. This contradicts earlier GAOE Issue #4 comments and PinoSys governance documentation that described the repository as private. The product owner explicitly confirmed on 2026-12-28 that public visibility is intentional. Public visibility is therefore an approved decision, not a blocker. No visibility change was needed.
 
 The connected integration received HTTP 403 Resource not accessible by integration when reading main branch protection. Branch listing returned protected=false for seven branches, but this does not prove that no rulesets or other controls exist. Protection/ruleset status is UNKNOWN / NOT VERIFIED.
 
@@ -73,7 +73,7 @@ These are inherited evidence references only; they do not verify subsequent CONT
 
 ## Security and operational boundaries
 
-- Visibility remains unchanged; owner intent and public-content exposure review remain unresolved.
+- Public visibility is intentional and owner-confirmed (2026-12-28). Continue routine public-repository security hygiene; no visibility change is required.
 - No permissions, secrets, branch rules, DNS, billing, paid infrastructure or production services were changed.
 - No PR was merged. GitHub Pages remains a static preview, not the full-stack application.
 - CONT-003 records remaining gaps: rate limiting/abuse controls; full RBAC and session administration; password recovery, email verification and MFA; broader audit coverage; projection reconciliation/rebuild/tombstones; compatibility matrix; worker diagnostics; penetration/privacy review; and significant-artifact SHA-256 manifest.
@@ -86,13 +86,13 @@ Implemented: repository/branch/PR inventory, ancestry reconciliation, technical 
 
 Verified: live repository metadata, branch heads, PR states, four compare relationships and candidate tree inspection.
 
-Blocked/unknown: owner intent for public visibility; branch protection/rulesets inaccessible to this integration; historical ZIP bytes unavailable in this runtime/Library.
+Blocked/unknown: branch protection/rulesets inaccessible to this integration; historical ZIP bytes unavailable in this runtime/Library.
 
 Not claimed: complete ASAMES-002 corpus closure, production readiness, owner acceptance or full Stage 0 acceptance. Missing artifacts and unavailable administrative configuration remain explicit corpus gaps until resolved or formally dispositioned.
 
 ## Next executable actions
 
-1. Correct stale CONT-003 evidence references and repository visibility statements while preserving historical provenance.
+1. Complete remaining stale CONT-003 evidence-reference reconciliation while preserving historical provenance.
 2. Inspect backend/frontend implementation and security-sensitive routes against documented gaps.
 3. Implement prioritized, testable security and integration improvements on this branch.
 4. Add exact-commit CI evidence and a machine-verifiable artifact manifest.
