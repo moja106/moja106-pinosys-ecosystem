@@ -334,3 +334,119 @@ def test_owner_can_revoke_member_sessions_and_audit_it():
     )
     assert audit.status_code == 200
     assert any(item["action"] == "organization.member.sessions_revoked" for item in audit.json())
+
+
+def test_research_artifact_domain_workflow_traceability_and_versioning():
+    csrf = register("research-domain@example.test")
+    org = client.post(
+        "/api/v1/organizations",
+        headers={"X-CSRF-Token": csrf},
+        json={"name": "Research Domain"},
+    ).json()
+    headers = {"X-CSRF-Token": csrf, "X-Organization-Id": org["id"]}
+    project = client.post(
+        "/api/v1/research/projects",
+        headers=headers,
+        json={"title": "Causal Research Workflow", "objective": "Test a traceable research chain"},
+    )
+    assert project.status_code == 201
+    project_id = project.json()["id"]
+
+    def create(kind, title, *, provenance=None, structured_data=None):
+        response = client.post(
+            "/api/v1/research/artifacts",
+            headers=headers,
+            json={
+                "project_id": project_id,
+                "artifact_type": kind,
+                "title": title,
+                "content": f"Content for {title}",
+                "structured_data": structured_data or {},
+                "provenance": provenance or {},
+            },
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    question = create("question", "Does intervention X improve outcome Y?")
+    hypothesis = create("hypothesis", "Intervention X improves outcome Y")
+    method = create("method", "Controlled comparative method")
+    activity = create("activity", "Run controlled comparison")
+    observation = create("observation", "Outcome measurement", structured_data={"observed_at": "2026-12-28T00:00:00Z"})
+    evidence = create("evidence", "Dataset measurement", provenance={"source_uri": "https://example.test/dataset/1", "content_sha256": "a" * 64})
+    finding = create("finding", "Outcome improved in treatment group")
+    argument = create("argument", "Evidence supports the hypothesis")
+    conclusion = create("conclusion", "Intervention X is promising")
+
+    def link(source, target, relation):
+        response = client.post(
+            f"/api/v1/research/artifacts/{source['id']}/links",
+            headers=headers,
+            json={"target_artifact_id": target["id"], "relation_type": relation},
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    link(question, hypothesis, "motivates")
+    link(question, method, "investigates")
+    link(hypothesis, method, "tests")
+    link(method, activity, "guides")
+    link(activity, observation, "produces")
+    link(evidence, finding, "supports")
+    link(finding, argument, "premise_of")
+    link(evidence, argument, "supports")
+    link(argument, conclusion, "supports")
+    link(finding, question, "answers")
+
+    invalid = client.post(
+        f"/api/v1/research/artifacts/{question['id']}/links",
+        headers=headers,
+        json={"target_artifact_id": conclusion["id"], "relation_type": "supports"},
+    )
+    assert invalid.status_code == 422
+
+    missing_provenance = client.post(
+        "/api/v1/research/artifacts",
+        headers=headers,
+        json={"project_id": project_id, "artifact_type": "evidence", "title": "Unprovenanced evidence"},
+    )
+    assert missing_provenance.status_code == 422
+
+    versions = client.post(
+        f"/api/v1/research/artifacts/{evidence['id']}/versions",
+        headers=headers,
+        json={"content": "Corrected dataset measurement", "provenance": {"source_uri": "https://example.test/dataset/1", "content_sha256": "b" * 64}},
+    )
+    assert versions.status_code == 201, versions.text
+    assert versions.json()["version"] == 2
+    assert versions.json()["supersedes_id"] == evidence["id"]
+    assert client.get(
+        f"/api/v1/research/artifacts/{evidence['id']}",
+        headers={"X-Organization-Id": org["id"]},
+    ).json()["status"] == "superseded"
+
+    history = client.get(
+        f"/api/v1/research/artifacts/{evidence['id']}/versions",
+        headers={"X-Organization-Id": org["id"]},
+    )
+    assert history.status_code == 200
+    assert [item["version"] for item in history.json()] == [1, 2]
+
+    evidence_links = client.get(
+        f"/api/v1/research/artifacts/{evidence['id']}/links",
+        headers={"X-Organization-Id": org["id"]},
+    )
+    assert evidence_links.status_code == 200
+    assert len(evidence_links.json()) == 2
+    assert all(item["direction"] == "outgoing" for item in evidence_links.json())
+
+    all_artifacts = client.get(
+        f"/api/v1/research/artifacts?project_id={project_id}",
+        headers={"X-Organization-Id": org["id"]},
+    )
+    assert all_artifacts.status_code == 200
+    assert len(all_artifacts.json()) == 10
+    assert {item["artifact_type"] for item in all_artifacts.json()} == {
+        "question", "hypothesis", "method", "activity", "observation",
+        "evidence", "finding", "argument", "conclusion",
+    }
