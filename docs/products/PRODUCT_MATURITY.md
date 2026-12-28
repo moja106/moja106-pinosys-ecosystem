@@ -25,7 +25,7 @@ Maturity is product-level and conservative. A feature or vertical slice may be t
 
 | Product ID | Product | Domain | Current maturity | Implemented capability evidence | Major gaps / next gate |
 |---|---|---|---|---|---|
-| PS-R-01 | Research Workspace | Research & Knowledge | **Development** | Authenticated workspace; organization context; research project create/list; research record create/list/edit; PostgreSQL persistence; Outbox events; bilingual UI; initial R&D Manager projection path. | Full research information model (question, hypothesis, method, activity, observation, evidence, finding, argument, conclusion); source management; collaboration/review; provenance/version history; complete research lifecycle. |
+| PS-R-01 | Research Workspace | Research & Knowledge | **Development** | Authenticated workspace; organization context; research project create/list; research record create/list/edit; PostgreSQL persistence; Outbox events; bilingual UI; initial R&D Manager projection path. | Per-type structured schemas; typed ResearchArtifact event contracts and R&D Manager integration; source discovery/citation and dataset/file management; collaboration/review/approval; formal methodology templates; complete research lifecycle and evidence-sufficiency controls. |
 | PS-R-02 | Literature Review | Research & Knowledge | **Concept** | No product-owned operational capability identified in the current repository. | Reference ingestion, metadata, screening, inclusion/exclusion, extraction, quality assessment, synthesis and citation lifecycle. |
 | PS-R-03 | Research Data Manager | Research & Knowledge | **Concept** | No product-owned operational capability identified in the current repository. | Dataset registry, metadata, versioning, lineage, access, quality, import/export and retention. |
 | PS-T-01 | Technology Scouting | Technology Development | **Concept** | No product-owned operational capability identified in the current repository. | Discovery sources, technology profiles, trend evidence, comparisons and opportunity records. |
@@ -49,6 +49,9 @@ Maturity is product-level and conservative. A feature or vertical slice may be t
 - CONT-003 implementation record: `docs/engineering/CONT-003_IMPLEMENTATION_RECORD.md`
 - CONT-003 test evidence: `docs/engineering/CONT-003_TEST_EVIDENCE.md`
 - CONT-004 baseline reconciliation: `docs/engineering/CONT-004_BASELINE_RECONCILIATION.md`
+- Research Workspace domain model: `docs/products/research-workspace/RESEARCH_DOMAIN_MODEL.md`
+- Session management: `docs/security/SESSION_MANAGEMENT.md`
+- Organization RBAC: `docs/security/RBAC_POLICY.md`
 - Exact-head CONT-004 CI, full-stack and Gitleaks results must be linked to the exact candidate commit in the execution record before any maturity upgrade.
 
 ## Change control
