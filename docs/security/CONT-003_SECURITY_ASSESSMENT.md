@@ -8,6 +8,9 @@
 - CSRF token required for state-changing authenticated operations.
 - Session expiration and logout revocation.
 - Organization membership checked server-side.
+- Centralized server-side RBAC for owner/admin/member/viewer, with deny-by-default behavior for unknown roles.
+- Organization member list/add/role-update/removal APIs; owner-only membership management and immutable owner membership through ordinary member routes.
+- Membership add/role-change/removal actions are written to AuditLog.
 - Public registration disabled by default.
 - Login, bootstrap and registration use database-backed atomic fixed-window throttles (default 10/5/5 attempts per client address per minute); hashed bucket keys avoid storing raw client addresses.
 - Throttle counters are persisted in PostgreSQL and use atomic upsert semantics across API workers; SQLite implementation is exercised by unit/API tests.
@@ -21,10 +24,10 @@
 ## Findings and limitations
 
 1. Initial login/bootstrap/registration throttling is implemented; edge-level abuse protection, per-account throttling, adaptive controls, alerting and distributed attack monitoring remain incomplete.
-2. Audit history is implemented but does not yet cover every membership/role change or every worker failure as a separate audit row.
+2. Audit history now covers implemented membership add/role-change/removal actions, but does not yet cover every administrative operation or every worker failure as a separate audit row.
 3. Session inventory and administrative revocation are not implemented.
 4. Password reset, email verification and MFA are not implemented.
-5. Role/permission model remains minimal (owner/member), not a complete authorization policy.
+5. Initial four-role policy (owner/admin/member/viewer) and membership lifecycle are implemented and tested; custom roles, invitations, ownership transfer, user suspension and full product-specific permission namespaces remain incomplete.
 6. Projection reconciliation, rebuild, tombstone handling and full out-of-order policy remain incomplete.
 7. Bootstrap secret must be removed/rotated after first-owner setup; no automated secret rotation is implemented.
 8. No comprehensive penetration test or privacy/PII review has been performed.
@@ -41,4 +44,4 @@ Application-level append-only behavior does not prevent database administrators 
 
 ## Assessment
 
-The CONT-004 rate-limit code, migration and SQLite/PostgreSQL persistence tests passed exact-head validation at commit `3fc4de0f74e5a9bf049522192643ce22c1b5861f`. Evidence: CI https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237367224; Full-stack validation (including PostgreSQL migration rollback/re-upgrade, SQLite API tests, PostgreSQL integration, backup/restore, Docker build and real-browser E2E) https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237373928; Gitleaks all-history https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237367223. This verifies the current tested slice only. Security hardening remains partial; the system is not production-ready.
+The CONT-004 rate-limit and initial RBAC/membership lifecycle code, migrations and tests passed exact-head validation at commit `7aeaebf97b01b690ce308892f0604e06ceb2d4ad`. Evidence: CI https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237812897; Full-stack validation (PostgreSQL migration rollback/re-upgrade, SQLite API/RBAC tests, PostgreSQL integration, backup/restore, Docker build and real-browser E2E) https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237812989; Gitleaks all-history https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237812887. This verifies the current tested slice only. Security hardening remains partial; the system is not production-ready.
