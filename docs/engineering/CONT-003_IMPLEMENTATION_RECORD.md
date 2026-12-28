@@ -5,7 +5,7 @@
 - Repository: `moja106/moja106-pinosys-ecosystem`
 - Selected baseline: `deployment/github-free-static` @ `7d9819bae3277ea8a8a743beb4ba8f7eea6fac22`
 - Working branch: `foundation/cont-003-operational-verification`
-- Verified candidate commit: `e1bb985a9b933e36418abc1c3187db08822cd31d`
+- Final verified candidate commit: `e4a73c51d45a597c0fd15421f2aa439a80b5e78b` (earlier checkpoint SHA `e1bb985a9b933e36418abc1c3187db08822cd31d` retained in historical execution notes where applicable).
 - Review: Draft PR #6, base `deployment/github-free-static`; not merged.
 - Status: The defined operational vertical slice passed exact-head CI and browser E2E. Broader production-readiness and owner acceptance remain separate.
 
