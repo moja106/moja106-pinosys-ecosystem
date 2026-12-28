@@ -4,12 +4,12 @@
 
 ## Verified facts
 
-- Repository `moja106/moja106-pinosys-ecosystem` exists, is private, and is accessible to the connected GitHub integration with administrative/read/write permissions.
+- Repository `moja106/moja106-pinosys-ecosystem` exists and is reported PUBLIC by live GitHub metadata (`private=false`). This contradicts earlier records describing it as private. Owner intent is unresolved; visibility was not changed. Public exposure review is pending.
 - Default branch is `main`.
 - At initial CONT-001 inspection, the repository had no commits, no branches and no files. The first bootstrap README commit has since been created.
-- Working branch: `foundation/cont-001-architecture-bootstrap`.
+- CONT-001 working branch: `foundation/cont-001-architecture-bootstrap`. CONT-004 working branch: `evolution/cont-004-ecosystem`.
 - GAOE mission control: [Issue #4](https://github.com/moja106/governed-ai-operating-environment/issues/4).
-- The earlier portal prototype ZIP is available as a prior artifact and has been inspected. It contains `index.html`, `styles.css`, `app.js`, `PRODUCT_CATALOG.json`, `README.md` and `ARCHITECTURE.md`.
+- GAOE Issue #4 records the earlier portal prototype ZIP and its SHA-256, and historical notes state it was inspected. The archive bytes are not available in the current runtime or accessible Library; treat it as a missing historical artifact for CONT-004 until recovered.
 - Prototype 0.1.0 is a static front-end only. It has no backend, authentication, persistence, real product workflows, working application routes, API integration, cloud deployment, DNS configuration or production readiness.
 
 ## Unresolved owner inputs / external blockers
