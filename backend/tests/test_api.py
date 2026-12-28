@@ -152,3 +152,14 @@ def test_auth_rate_limit_is_atomic_and_scoped_to_client():
         enforce_auth_rate_limit(db, request, "bootstrap", limit=1, window_seconds=60)
     finally:
         db.close()
+
+
+def test_login_endpoint_rate_limit(monkeypatch):
+    register()
+    monkeypatch.setenv('AUTH_RATE_LIMIT_LOGIN_PER_MINUTE', '2')
+    data = {'email': 'owner@example.test', 'password': 'incorrect password'}
+    assert client.post('/api/v1/auth/login', json=data).status_code == 401
+    assert client.post('/api/v1/auth/login', json=data).status_code == 401
+    response = client.post('/api/v1/auth/login', json=data)
+    assert response.status_code == 429
+    assert int(response.headers['Retry-After']) > 0
