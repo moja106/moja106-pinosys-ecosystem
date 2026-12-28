@@ -6,7 +6,7 @@
 - Repository: https://github.com/moja106/moja106-pinosys-ecosystem
 - Working branch: `evolution/cont-004-ecosystem`
 - Review: https://github.com/moja106/moja106-pinosys-ecosystem/pull/7
-- Validated implementation checkpoint: `3fc4de0f74e5a9bf049522192643ce22c1b5861f`
+- Validated implementation checkpoint: `7aeaebf97b01b690ce308892f0604e06ceb2d4ad`
 - Starting baseline: `e4a73c51d45a597c0fd15421f2aa439a80b5e78b`
 - Record date: 2026-12-28
 - State: active continuation; owner acceptance pending.
@@ -39,6 +39,9 @@
 - Added configurable limits and wired them into the Compose API service.
 - Added SQLite unit/API coverage and PostgreSQL cross-session persistence coverage.
 - Documented trusted-proxy boundary: arbitrary `X-Forwarded-For` is not trusted by application code.
+- Added centralized deny-by-default organization RBAC for owner/admin/member/viewer.
+- Added owner-only membership add, role-change and removal APIs; owner/admin member listing; immutable owner membership through ordinary member routes; and audit actions for membership changes.
+- Added SQLite API tests covering viewer read-only behavior, member write permission, membership role changes/removal and owner immutability; PostgreSQL integration, migrations and restore also pass.
 
 ### 3.2 Product maturity and Portal accuracy
 - Replaced the incomplete two-value catalog status with the governed lifecycle: Concept, Research, Design, Development, Implemented, Tested, Verified, Operational.
@@ -56,15 +59,15 @@
 
 ## 4. Exact-head validation
 
-All runs below evaluated the exact validated implementation checkpoint `3fc4de0f74e5a9bf049522192643ce22c1b5861f`.
+All runs below evaluated the exact validated implementation checkpoint `7aeaebf97b01b690ce308892f0604e06ceb2d4ad`.
 
 | Validation | Result | Evidence |
 |---|---|---|
-| CI quality | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237367224 |
-| Full-stack validation | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237373928 |
-| Gitleaks all-history | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237367223 |
+| CI quality | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237812897 |
+| Full-stack validation | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237812989 |
+| Gitleaks all-history | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237812887 |
 
-Full-stack run `52237373928` completed successfully for all three jobs:
+Full-stack run `52237812989` completed successfully for all three jobs:
 
 - Backend and migrations: Python compile; PostgreSQL migration upgrade → downgrade → re-upgrade; SQLite API tests; PostgreSQL integration tests; backup creation and restore into a separate database.
 - Frontend and container: dependency audit; TypeScript; lint; unit tests; production build; Docker image build.
@@ -80,7 +83,7 @@ A separate isolated local SQLAlchemy/SQLite exercise of atomic upsert, window co
 |---|---|---|
 | 0 — Corpus recovery and baseline reconciliation | **Partially closed** | Repository/branch/PR ancestry and baseline reconciled. Historical ZIP bytes unavailable; branch protection/rulesets inaccessible to integration (403). Full ASAMES-002 corpus gate is not claimed closed. |
 | 1 — Architecture and governance closure | **In progress** | Existing architecture baseline/traceability and product maturity register reconciled. Complete contract inventory, domain boundaries and repository strategy still need closure. |
-| 2 — Foundation hardening | **In progress** | Initial auth throttling, migration, tests, audit/outbox baseline and recovery rehearsal verified. Full RBAC, membership lifecycle, session inventory/revocation, password recovery, email verification, MFA, worker audit/health, privacy/penetration review and production recovery remain incomplete. |
+| 2 — Foundation hardening | **In progress** | Initial auth throttling and four-role organization RBAC/membership lifecycle are implemented and tested; migration, SQLite API, PostgreSQL integration, backup/restore and E2E pass. Invitations, ownership transfer, session inventory/revocation, password recovery, email verification, MFA, broader worker audit/health, privacy/penetration review and production recovery remain incomplete. |
 | 3 — Research Workspace evolution | **Not complete** | Existing project/record vertical slice remains in Development. Full research domain model and provenance/version/review/collaboration lifecycle remain to implement. |
 | 4 — R&D Manager evolution | **Not complete** | Initial projection exists and is tested; portfolio, stage-gates, resources, costs, risks, decisions and executive reporting remain to implement. |
 | 5 — Product ecosystem integration | **Not complete** | Product maturity model is established; remaining product applications are Concept. No empty shells are counted as implementation. |
@@ -96,8 +99,8 @@ A separate isolated local SQLAlchemy/SQLite exercise of atomic upsert, window co
 
 ## 7. Next executable work
 
-1. Continue RBAC and organization membership lifecycle, with explicit permission tests and tenant-isolation regressions.
-2. Add session inventory/revocation and improve audit coverage for membership, administrative and worker events.
+1. Extend RBAC with invitation lifecycle, ownership transfer/recovery, user suspension and additional permission namespaces.
+2. Add session inventory/revocation and improve audit coverage for administrative and worker events.
 3. Expand Research Workspace domain entities and lifecycle traceability.
 4. Develop R&D Manager's independent management model and configurable evidence-based stage gates.
 5. Formalize contract inventory, compatibility, projection rebuild/reconciliation and tombstone semantics.
