@@ -12,12 +12,30 @@ from sqlalchemy.orm import Session as DBSession
 from .db import Base, engine, get_db
 from .audit import reset_request_id, set_request_id, write_audit
 from .models import (Membership, Organization, OutboxEvent, ManagerProjection,
-                     ResearchProject, ResearchRecord, User, AuditLog, Session, utcnow)
+                     ResearchProject, ResearchRecord, ResearchArtifact, ResearchArtifactLink, User, AuditLog, Session, utcnow)
 from .schemas import (RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn,
-                      OrganizationMemberIn, OrganizationMemberRoleIn)
+                      OrganizationMemberIn, OrganizationMemberRoleIn, ResearchArtifactIn, ResearchArtifactVersionIn, ResearchArtifactLinkIn)
 from .security import COOKIE_NAME, create_session, current_session, hash_password, require_csrf, verify_password
 from .rate_limit import configured_limit, enforce_auth_rate_limit
 from .authorization import require_permission
+
+RESEARCH_ARTIFACT_TYPES = {
+    "question", "hypothesis", "method", "activity", "observation",
+    "evidence", "finding", "argument", "conclusion",
+}
+ALLOWED_RESEARCH_LINKS = {
+    ("question", "hypothesis"): {"motivates"},
+    ("question", "method"): {"investigates"},
+    ("hypothesis", "method"): {"tests"},
+    ("method", "activity"): {"guides"},
+    ("activity", "observation"): {"produces"},
+    ("evidence", "finding"): {"supports", "challenges"},
+    ("finding", "argument"): {"premise_of"},
+    ("evidence", "argument"): {"supports", "challenges"},
+    ("argument", "conclusion"): {"supports", "qualifies"},
+    ("finding", "question"): {"answers"},
+}
+
 
 app = FastAPI(title="PinoSys Platform API", version="1.0.0",
               description="Versioned API foundation for PinoSys Shared Platform and Research Workspace.")
@@ -68,6 +86,26 @@ def require_org_permission(db: DBSession, user: User, org_id: str, permission: s
     membership = membership_for(db, user, org_id)
     require_permission(membership, permission)
     return membership
+
+def serialize_research_artifact(item: ResearchArtifact):
+    return {
+        "id": item.id,
+        "logical_id": item.logical_id,
+        "organization_id": item.organization_id,
+        "project_id": item.project_id,
+        "artifact_type": item.artifact_type,
+        "title": item.title,
+        "content": item.content,
+        "status": item.status,
+        "version": item.version,
+        "structured_data": json.loads(item.structured_data or "{}"),
+        "provenance": json.loads(item.provenance or "{}"),
+        "supersedes_id": item.supersedes_id,
+        "created_by": item.created_by,
+        "created_at": item.created_at,
+        "updated_at": item.updated_at,
+    }
+
 
 def emit_event(db: DBSession, event_type: str, aggregate_id: str, org_id: str, payload: dict):
     """Persist the domain event in the same transaction as its source record."""
