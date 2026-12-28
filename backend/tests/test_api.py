@@ -450,3 +450,46 @@ def test_research_artifact_domain_workflow_traceability_and_versioning():
         "question", "hypothesis", "method", "activity", "observation",
         "evidence", "finding", "argument", "conclusion",
     }
+
+    other_project = client.post(
+        "/api/v1/research/projects",
+        headers=headers,
+        json={"title": "Separate Research Project"},
+    ).json()
+    other_artifact = client.post(
+        "/api/v1/research/artifacts",
+        headers=headers,
+        json={"project_id": other_project["id"], "artifact_type": "hypothesis", "title": "Other project hypothesis"},
+    ).json()
+    cross_project_link = client.post(
+        f"/api/v1/research/artifacts/{question['id']}/links",
+        headers=headers,
+        json={"target_artifact_id": other_artifact["id"], "relation_type": "motivates"},
+    )
+    assert cross_project_link.status_code == 422
+
+    viewer_client = TestClient(app)
+    viewer_register = viewer_client.post("/api/v1/auth/register", json={
+        "email": "research-viewer@example.test",
+        "password": "correct horse battery staple",
+        "display_name": "Research Viewer",
+    })
+    assert viewer_register.status_code == 201
+    viewer_csrf = viewer_register.json()["csrf_token"]
+    added_viewer = client.post(
+        f"/api/v1/organizations/{org['id']}/members",
+        headers={"X-CSRF-Token": csrf},
+        json={"email": "research-viewer@example.test", "role": "viewer"},
+    )
+    assert added_viewer.status_code == 201
+    viewer_headers = {"X-Organization-Id": org["id"], "X-CSRF-Token": viewer_csrf}
+    assert viewer_client.get(
+        f"/api/v1/research/artifacts?project_id={project_id}",
+        headers={"X-Organization-Id": org["id"]},
+    ).status_code == 200
+    viewer_write = viewer_client.post(
+        "/api/v1/research/artifacts",
+        headers=viewer_headers,
+        json={"project_id": project_id, "artifact_type": "question", "title": "Forbidden viewer question"},
+    )
+    assert viewer_write.status_code == 403
