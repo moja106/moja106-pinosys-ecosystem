@@ -46,14 +46,14 @@ Membership changes write audit actions:
 
 ## Verification
 
-The exact candidate `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9` passed:
+The exact candidate `6decc794c6e6d6ec0e59eed40a38709719c93aaf` passed:
 - SQLite API tests for viewer read-only behavior, member write permission, owner-only membership management, role changes, removal and owner immutability.
 - PostgreSQL integration and migration tests.
 - Frontend type/lint/unit/build and container build.
 - Real-browser E2E for the existing Research Workspace workflow.
 - Gitleaks all-history scan.
 
-See the canonical execution record for exact workflow run links. The RBAC implementation itself was introduced and first tested at `7aeaebf97b01b690ce308892f0604e06ceb2d4ad`; subsequent candidate c849 re-ran the same tests successfully.
+See the canonical execution record for exact workflow run links. The RBAC implementation itself was introduced and first tested at `7aeaebf97b01b690ce308892f0604e06ceb2d4ad`; subsequent candidate 6decc re-ran the same tests successfully.
 
 ## Session controls
 
@@ -70,6 +70,6 @@ This is an initial organization RBAC implementation, not a complete IAM product.
 - Ownership transfer and recovery of an organization with no active owner.
 - Fine-grained custom roles and product-specific permission namespaces.
 - User-facing membership administration UI.
-- Session inventory, per-session revocation and administrative user suspension.
+- Device-aware session metadata and platform-wide user suspension.
 - MFA, password reset and email verification.
 - Authorization decision audit for denied access and a broader policy regression matrix.
