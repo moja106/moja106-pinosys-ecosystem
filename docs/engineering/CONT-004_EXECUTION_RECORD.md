@@ -6,7 +6,7 @@
 - Repository: https://github.com/moja106/moja106-pinosys-ecosystem
 - Working branch: `evolution/cont-004-ecosystem`
 - Review: https://github.com/moja106/moja106-pinosys-ecosystem/pull/7
-- Validated implementation checkpoint: `6decc794c6e6d6ec0e59eed40a38709719c93aaf`
+- Validated implementation checkpoint: `e555710f079202d5cfe6abaa45c12cca378aebce`
 - Starting baseline: `e4a73c51d45a597c0fd15421f2aa439a80b5e78b`
 - Record date: 2026-12-28
 - State: active continuation; owner acceptance pending.
@@ -61,26 +61,35 @@
 ### 3.4 Source corpus manifest
 - Added deterministic Git-tracked source inventory generator at `scripts/source_manifest.mjs`.
 - Full-stack CI generates and verifies the manifest, then uploads it as a 90-day artifact.
-- Exact candidate `6decc794c6e6d6ec0e59eed40a38709719c93aaf`: 77 tracked files, 385,057 bytes.
-- Manifest JSON SHA-256: `eae257b2139c4446840de48273ea0af62f8cc31f8f70f932afacaceea1591679`.
-- Workflow artifact ID: `18027357506`.
+- Exact candidate `e555710f079202d5cfe6abaa45c12cca378aebce`: 80 tracked files, 436,210 bytes.
+- Manifest JSON SHA-256: `5ef93f5015a0c6b4dc622730b8a336d33b180eac1bcb9eb73fc4a74148467a74`.
+- Workflow artifact ID: `18029290124`.
 - The repository manifest does not close ASAMES-002 by itself; the historical prototype ZIP remains missing and external administrative configuration remains inaccessible.
+
+### 3.5 Research Workspace domain slice
+- Added typed research artifacts for question, hypothesis, method, activity, observation, evidence, finding, argument and conclusion.
+- Added typed traceability links with allowed source/target relation matrix, project isolation, evidence provenance requirements and audit events.
+- Added logical IDs, immutable version rows, supersession links and version-history APIs.
+- Added bilingual Workspace UI for artifact creation/listing, source provenance, relation creation/inspection and new versions.
+- Added migration `0006_research_artifacts`, API tests for all artifact types, invalid relations, cross-project isolation, viewer write denial and version history.
+- Extended real-browser E2E to create question/evidence/finding artifacts, link evidence to finding and create a new evidence version.
+- R&D Manager integration for typed artifact events is not implemented yet; legacy ResearchRecord remains the current projected source.
 
 ## 4. Exact-head validation
 
-All runs below evaluated the exact validated implementation checkpoint `6decc794c6e6d6ec0e59eed40a38709719c93aaf`.
+All runs below evaluated the exact validated implementation checkpoint `e555710f079202d5cfe6abaa45c12cca378aebce`.
 
 | Validation | Result | Evidence |
 |---|---|---|
-| CI quality | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276087 |
-| Full-stack validation | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276001 |
-| Gitleaks all-history | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276844 |
+| CI quality | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52241684488 |
+| Full-stack validation | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52241684416 |
+| Gitleaks all-history | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52241684554 |
 
-Full-stack run `52239276001` completed successfully for all three jobs:
+Full-stack run `52241684416` completed successfully for all three jobs:
 
-- Backend and migrations: Python compile; PostgreSQL migration upgrade → downgrade → re-upgrade; SQLite API tests; PostgreSQL integration tests; backup creation and restore into a separate database.
+- Backend and migrations: Python compile; PostgreSQL migration upgrade → downgrade → re-upgrade through `0006_research_artifacts`; SQLite API tests for security, RBAC, session management and typed research artifacts; PostgreSQL integration tests; backup creation and restore into a separate database.
 - Frontend and container: dependency audit; TypeScript; lint; unit tests; production build; Docker image build.
-- Browser E2E: real Vite frontend + FastAPI + PostgreSQL; migrations; bootstrap/login and existing research-to-manager browser workflow; evidence artifact upload.
+- Browser E2E: real Vite frontend + FastAPI + PostgreSQL; migrations; bootstrap/login; legacy research-record workflow; typed research question/evidence/finding creation; evidence-to-finding link; evidence version creation; existing research-to-manager projection workflow; evidence artifact upload.
 - Source manifest: deterministic file inventory/hash generation, verification and artifact upload.
 
 A previous full-stack attempt at `4d94c947d8e19a3707da2050cf567b8d0b71a56c` failed only at the backup-restore fixture assertion because the final PostgreSQL integration test left no user row after resetting the database. The test was corrected to create a synthetic user before verifying rate-limit persistence. The corrected test and backup/restore passed at `709e2f01a4de9cebdeee09f16b89615353a4fe7c` and again in the exact checkpoint above. The failed run is retained as historical evidence, not hidden.
@@ -94,7 +103,7 @@ A separate isolated local SQLAlchemy/SQLite exercise of atomic upsert, window co
 | 0 — Corpus recovery and baseline reconciliation | **Partially closed** | Repository/branch/PR ancestry and baseline reconciled. Historical ZIP bytes unavailable; branch protection/rulesets inaccessible to integration (403). Full ASAMES-002 corpus gate is not claimed closed. |
 | 1 — Architecture and governance closure | **In progress** | Existing architecture baseline/traceability and product maturity register reconciled. Complete contract inventory, domain boundaries and repository strategy still need closure. |
 | 2 — Foundation hardening | **In progress** | Initial auth throttling and four-role organization RBAC/membership lifecycle are implemented and tested; migration, SQLite API, PostgreSQL integration, backup/restore and E2E pass. Invitations, ownership transfer, device-aware session context, global user suspension, password recovery, email verification, MFA, broader worker audit/health, privacy/penetration review and production recovery remain incomplete. |
-| 3 — Research Workspace evolution | **Not complete** | Existing project/record vertical slice remains in Development. Full research domain model and provenance/version/review/collaboration lifecycle remain to implement. |
+| 3 — Research Workspace evolution | **In progress** | Typed nine-artifact model, provenance, relation matrix, versioning APIs and bilingual UI are implemented and browser-tested. Per-type schemas, citation/source management, collaboration/review, complete lifecycle and typed-artifact R&D Manager integration remain. |
 | 4 — R&D Manager evolution | **Not complete** | Initial projection exists and is tested; portfolio, stage-gates, resources, costs, risks, decisions and executive reporting remain to implement. |
 | 5 — Product ecosystem integration | **Not complete** | Product maturity model is established; remaining product applications are Concept. No empty shells are counted as implementation. |
 | 6 — Deployment and operational readiness | **Not complete** | Local Compose/CI are reproducible; GitHub Pages remains static-only. Production backend/hosting/monitoring/recovery are not deployed. |
@@ -111,9 +120,9 @@ A separate isolated local SQLAlchemy/SQLite exercise of atomic upsert, window co
 
 1. Extend RBAC with invitation lifecycle, ownership transfer/recovery, user suspension and additional permission namespaces.
 2. Extend session management with device-aware context and improve audit coverage for administrative and worker events.
-3. Expand Research Workspace domain entities and lifecycle traceability.
+3. Complete per-type research schemas, source/citation management, collaboration/review and lifecycle controls; publish versioned typed-artifact events to R&D Manager.
 4. Develop R&D Manager's independent management model and configurable evidence-based stage gates.
-5. Formalize contract inventory, compatibility, projection rebuild/reconciliation and tombstone semantics.
+5. Formalize contract inventory, compatibility, typed-artifact projections, rebuild/reconciliation and tombstone semantics.
 6. Extend the verified repository manifest into the complete ASAMES-002 handover corpus, including the recovered historical prototype and dependency/supersession relations.
 7. Keep production and administrative owner-dependent operations isolated; do not merge to `main` without authorization.
 
