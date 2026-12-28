@@ -26,7 +26,7 @@
 
 1. Initial login/bootstrap/registration throttling is implemented; edge-level abuse protection, per-account throttling, adaptive controls, alerting and distributed attack monitoring remain incomplete.
 2. Audit history now covers implemented membership add/role-change/removal actions, but does not yet cover every administrative operation or every worker failure as a separate audit row.
-3. Session inventory and administrative revocation are not implemented.
+3. Self-service session inventory/revocation and organization-owner member-session revocation are implemented and tested; device-aware session context and platform-wide user suspension remain incomplete.
 4. Password reset, email verification and MFA are not implemented.
 5. Initial four-role policy (owner/admin/member/viewer) and membership lifecycle are implemented and tested; custom roles, invitations, ownership transfer, user suspension and full product-specific permission namespaces remain incomplete.
 6. Projection reconciliation, rebuild, tombstone handling and full out-of-order policy remain incomplete.
@@ -45,4 +45,4 @@ Application-level append-only behavior does not prevent database administrators 
 
 ## Assessment
 
-The CONT-004 rate-limit and initial RBAC/membership lifecycle and session inventory/revocation code, migrations and tests passed exact-head validation at commit `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9`. Evidence: CI https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672165; Full-stack validation (PostgreSQL migration rollback/re-upgrade, SQLite API/RBAC tests, PostgreSQL integration, backup/restore, Docker build and real-browser E2E) https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238680363; Gitleaks all-history https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672219. This verifies the current tested slice only. Security hardening remains partial; the system is not production-ready.
+The CONT-004 rate-limit and initial RBAC/membership lifecycle and session inventory/revocation code, migrations and tests passed exact-head validation at commit `6decc794c6e6d6ec0e59eed40a38709719c93aaf`. Evidence: CI https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276087; Full-stack validation (PostgreSQL migration rollback/re-upgrade, SQLite API/RBAC tests, PostgreSQL integration, backup/restore, Docker build and real-browser E2E) https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276001; Gitleaks all-history https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276844. This verifies the current tested slice only. Security hardening remains partial; the system is not production-ready.
