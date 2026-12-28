@@ -131,9 +131,8 @@ export default function ResearchArtifactsPanel({ organizationId, projectId, csrf
   const availableRelationKey = availableRelations.join("|");
 
   useEffect(() => {
-    if (availableRelations.length && !availableRelations.includes(relationType)) {
-      setRelationType(availableRelations[0]);
-    }
+    const options = availableRelationKey ? availableRelationKey.split("|") : [];
+    if (options.length && !options.includes(relationType)) setRelationType(options[0]);
   }, [availableRelationKey, relationType]);
 
   async function createArtifact(event: FormEvent) {
