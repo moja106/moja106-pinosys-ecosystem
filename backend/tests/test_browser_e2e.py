@@ -51,6 +51,40 @@ def test_workspace_browser_flow():
         record_submit.click()
         expect(page.get_by_text("E2E Finding").first).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
+
+        # Exercise the typed research domain through the real workspace UI.
+        artifacts_panel = page.locator(".researchArtifactsPanel")
+        expect(artifacts_panel.get_by_role("heading", name="مدل ساختاریافته پژوهش")).to_be_visible()
+        artifacts_panel.get_by_label("نوع موجودیت").select_option("question")
+        artifacts_panel.get_by_label("عنوان").fill("E2E Research Question")
+        artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("Does intervention X improve outcome Y?")
+        artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
+        expect(artifacts_panel.get_by_text("E2E Research Question")).to_be_visible()
+
+        artifacts_panel.get_by_label("نوع موجودیت").select_option("evidence")
+        artifacts_panel.get_by_label("عنوان").fill("E2E Evidence")
+        artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("Measured outcome from the test dataset")
+        artifacts_panel.get_by_label("نشانی منبع شواهد").fill("https://example.test/e2e-evidence")
+        artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
+        expect(artifacts_panel.get_by_text("E2E Evidence")).to_be_visible()
+
+        artifacts_panel.get_by_label("نوع موجودیت").select_option("finding")
+        artifacts_panel.get_by_label("عنوان").fill("E2E Finding Artifact")
+        artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("The evidence supports an improvement")
+        artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
+        expect(artifacts_panel.get_by_text("E2E Finding Artifact")).to_be_visible()
+
+        artifacts_panel.get_by_label("از موجودیت").select_option(label="شواهد · E2E Evidence")
+        artifacts_panel.get_by_label("به موجودیت").select_option(label="یافته · E2E Finding Artifact")
+        artifacts_panel.get_by_label("نوع رابطه").select_option("supports")
+        artifacts_panel.get_by_role("button", name="ایجاد رابطه").click()
+        expect(artifacts_panel.get_by_text("E2E Finding Artifact").last).to_be_visible()
+
+        evidence_card = artifacts_panel.locator(".workspaceListItem").filter(has_text="E2E Evidence")
+        evidence_card.get_by_role("button", name="نسخه جدید").click()
+        artifacts_panel.get_by_label("محتوای نسخه جدید").fill("Revised evidence description")
+        artifacts_panel.get_by_role("button", name="ثبت نسخه جدید").click()
+        expect(evidence_card.get_by_text("نسخه: 2")).to_be_visible()
         # Wait for the independent PostgreSQL-backed consumer to publish the projection.
         projection_state = {"events": [], "projections": []}
         for _ in range(30):
