@@ -67,15 +67,15 @@
 - The repository manifest does not close ASAMES-002 by itself; the historical prototype ZIP remains missing and external administrative configuration remains inaccessible.
 
 ### 3.6 Latest documentation and corpus checkpoint
-- Documentation-only branch checkpoint: `23cdef8c5db38c8f25c2b46e621ac4610882ef28`; implementation code remains the verified e555710 slice.
-- Exact-head CI push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242815603 — SUCCESS.
-- Exact-head CI PR: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242820918 — SUCCESS.
-- Exact-head PR full-stack: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242820932 — SUCCESS.
-- Exact-head Gitleaks push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242815665 — SUCCESS.
-- Exact-head Gitleaks PR: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242820847 — SUCCESS.
-- Source corpus: 81 tracked files; 445,237 bytes.
-- Manifest SHA-256: `fcaefbe0d83f9427cdfd368ffe0ad4a3418d6c831389bac522cf9c4aa5aba515`.
-- Workflow artifact ID: `18028473295` (90-day retention).
+- Documentation-only branch checkpoint: `4c79d8f6cf28497111b3bffdc820759507202baf`; implementation code remains the verified e555710 slice.
+- Exact-head CI push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52243196394 — SUCCESS.
+- Exact-head CI PR: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52243202502 — SUCCESS.
+- Exact-head PR full-stack: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52243202690 — SUCCESS.
+- Exact-head Gitleaks push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52243196317 — SUCCESS.
+- Exact-head Gitleaks PR: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52243202534 — SUCCESS.
+- Source corpus: 81 tracked files; 445,472 bytes.
+- Manifest SHA-256: `03b6f89f6a3d9e16ed441eb5d0a8c242740f6f12276b1e27bf850876f5e245a1`.
+- Workflow artifact ID: `18028267688` (90-day retention).
 - Verification evidence for subsequent documentation-only commits is maintained in PR #7 and the canonical GAOE Issue #4 comments; the execution record itself is not treated as self-referential proof of its own commit.
 
 ### 3.5 Research Workspace domain slice
