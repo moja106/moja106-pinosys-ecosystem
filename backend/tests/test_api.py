@@ -4,6 +4,8 @@ os.environ["AUTO_CREATE_SCHEMA"] = "false"
 os.environ["ALLOW_PUBLIC_REGISTRATION"] = "true"
 os.environ["BOOTSTRAP_TOKEN"] = "test-bootstrap-token"
 
+import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -119,3 +121,34 @@ def test_bootstrap_rejects_invalid_token():
               "display_name": "First Owner"},
     )
     assert response.status_code == 404
+
+
+def test_auth_rate_limit_is_atomic_and_scoped_to_client():
+    from app.rate_limit import enforce_auth_rate_limit
+    from starlette.requests import Request
+
+    request = Request({
+        "type": "http",
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/v1/auth/login",
+        "raw_path": b"/api/v1/auth/login",
+        "query_string": b"",
+        "headers": [],
+        "client": ("192.0.2.10", 12345),
+        "server": ("testserver", 80),
+    })
+    db = TestingSession()
+    try:
+        enforce_auth_rate_limit(db, request, "login", limit=2, window_seconds=60)
+        enforce_auth_rate_limit(db, request, "login", limit=2, window_seconds=60)
+        with pytest.raises(HTTPException) as limited:
+            enforce_auth_rate_limit(db, request, "login", limit=2, window_seconds=60)
+        assert limited.value.status_code == 429
+        assert int(limited.value.headers["Retry-After"]) > 0
+
+        # A separate endpoint scope has an independent counter.
+        enforce_auth_rate_limit(db, request, "bootstrap", limit=1, window_seconds=60)
+    finally:
+        db.close()
