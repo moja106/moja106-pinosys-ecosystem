@@ -6,7 +6,7 @@
 - Repository: https://github.com/moja106/moja106-pinosys-ecosystem
 - Working branch: `evolution/cont-004-ecosystem`
 - Review: https://github.com/moja106/moja106-pinosys-ecosystem/pull/7
-- Validated implementation checkpoint: `c849016fa3f58b8ef3f7779a2fd7b937209f72f2`
+- Validated implementation checkpoint: `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9`
 - Starting baseline: `e4a73c51d45a597c0fd15421f2aa439a80b5e78b`
 - Record date: 2026-12-28
 - State: active continuation; owner acceptance pending.
@@ -59,15 +59,15 @@
 
 ## 4. Exact-head validation
 
-All runs below evaluated the exact validated implementation checkpoint `c849016fa3f58b8ef3f7779a2fd7b937209f72f2`.
+All runs below evaluated the exact validated implementation checkpoint `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9`.
 
 | Validation | Result | Evidence |
 |---|---|---|
-| CI quality | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238319455 |
-| Full-stack validation | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238319467 |
-| Gitleaks all-history | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238319517 |
+| CI quality | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672165 |
+| Full-stack validation | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238680363 |
+| Gitleaks all-history | **SUCCESS** | https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672219 |
 
-Full-stack run `52238319467` completed successfully for all three jobs:
+Full-stack run `52238680363` completed successfully for all three jobs:
 
 - Backend and migrations: Python compile; PostgreSQL migration upgrade → downgrade → re-upgrade; SQLite API tests; PostgreSQL integration tests; backup creation and restore into a separate database.
 - Frontend and container: dependency audit; TypeScript; lint; unit tests; production build; Docker image build.
