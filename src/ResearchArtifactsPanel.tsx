@@ -115,12 +115,12 @@ export default function ResearchArtifactsPanel({ organizationId, projectId, csrf
     setTargetId(current => data.some((item: Artifact) => item.id === current) ? current : data[1]?.id || "");
   }
 
+  // The panel is scoped to one organization and one project.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     refresh().catch(error => setMessage(error instanceof Error ? error.message : "Request failed"));
     setLinks([]);
     setFocusedId("");
-    // The panel is scoped to one organization and one project.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organizationId, projectId]);
 
   const sourceArtifact = artifacts.find(item => item.id === sourceId);
