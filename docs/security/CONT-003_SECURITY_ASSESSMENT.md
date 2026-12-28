@@ -11,6 +11,7 @@
 - Centralized server-side RBAC for owner/admin/member/viewer, with deny-by-default behavior for unknown roles.
 - Organization member list/add/role-update/removal APIs; owner-only membership management and immutable owner membership through ordinary member routes.
 - Membership add/role-change/removal actions are written to AuditLog.
+- Users can inventory/revoke their own sessions; owners can revoke a member's sessions; session creation/last-seen timestamps and revocation audit events are implemented.
 - Public registration disabled by default.
 - Login, bootstrap and registration use database-backed atomic fixed-window throttles (default 10/5/5 attempts per client address per minute); hashed bucket keys avoid storing raw client addresses.
 - Throttle counters are persisted in PostgreSQL and use atomic upsert semantics across API workers; SQLite implementation is exercised by unit/API tests.
@@ -44,4 +45,4 @@ Application-level append-only behavior does not prevent database administrators 
 
 ## Assessment
 
-The CONT-004 rate-limit and initial RBAC/membership lifecycle code, migrations and tests passed exact-head validation at commit `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9`. Evidence: CI https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672165; Full-stack validation (PostgreSQL migration rollback/re-upgrade, SQLite API/RBAC tests, PostgreSQL integration, backup/restore, Docker build and real-browser E2E) https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238680363; Gitleaks all-history https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672219. This verifies the current tested slice only. Security hardening remains partial; the system is not production-ready.
+The CONT-004 rate-limit and initial RBAC/membership lifecycle and session inventory/revocation code, migrations and tests passed exact-head validation at commit `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9`. Evidence: CI https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672165; Full-stack validation (PostgreSQL migration rollback/re-upgrade, SQLite API/RBAC tests, PostgreSQL integration, backup/restore, Docker build and real-browser E2E) https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238680363; Gitleaks all-history https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238672219. This verifies the current tested slice only. Security hardening remains partial; the system is not production-ready.
