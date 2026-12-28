@@ -44,9 +44,13 @@ def test_workspace_browser_flow():
         }""")
         assert any(p["title"] == "E2E Research Project" for p in project_state["projects"]), project_state
         expect(page.get_by_text("E2E Research Project")).to_be_visible(timeout=15000)
-        page.get_by_label("عنوان رکورد").fill("E2E Finding")
-        page.get_by_label("یادداشت یا یافته").fill("Browser submitted content")
-        record_submit = page.locator("section.workspacePanel form.workspaceForm button").last
+        record_panel = page.locator("section.workspacePanel").filter(
+            has=page.get_by_role("heading", name="سوابق پژوهش")
+        )
+        record_form = record_panel.locator("form.workspaceForm")
+        record_form.locator("input").fill("E2E Finding")
+        record_form.locator("textarea").fill("Browser submitted content")
+        record_submit = record_form.locator("button")
         expect(record_submit).to_be_enabled(timeout=15000)
         record_submit.click()
         expect(page.get_by_text("E2E Finding").first).to_be_visible()
