@@ -50,3 +50,12 @@ class RecordUpdateIn(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=240)
     content: str | None = Field(default=None, max_length=50000)
     status: str | None = Field(default=None, pattern="^(draft|in-progress|review|final|archived)$")
+
+
+class OrganizationMemberIn(BaseModel):
+    email: str = Field(min_length=5, max_length=320)
+    role: str = Field(default="member", pattern="^(admin|member|viewer)$")
+
+
+class OrganizationMemberRoleIn(BaseModel):
+    role: str = Field(pattern="^(admin|member|viewer)$")
