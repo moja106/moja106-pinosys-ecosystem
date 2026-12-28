@@ -19,3 +19,15 @@ describe("filterProducts", () => {
     expect(filterProducts(products, "not-a-product", "all")).toEqual([]);
   });
 });
+
+describe("product maturity", () => {
+  it("does not label the initial Research Workspace and Manager slices as operational", () => {
+    expect(products.find((item) => item.id === "PS-R-01")?.maturity).toBe("development");
+    expect(products.find((item) => item.id === "PS-M-01")?.maturity).toBe("development");
+  });
+
+  it("keeps products without implementation at concept maturity", () => {
+    expect(products.filter((item) => item.id !== "PS-R-01" && item.id !== "PS-M-01")
+      .every((item) => item.maturity === "concept")).toBe(true);
+  });
+});
