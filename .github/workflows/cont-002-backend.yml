@@ -129,7 +129,7 @@ jobs:
           name: pinosys-source-corpus-${{ github.run_id }}
           path: artifacts/pinosys-source-manifest.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 90
 
   browser-e2e:
     runs-on: ubuntu-24.04
