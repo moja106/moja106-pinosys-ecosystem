@@ -4,7 +4,7 @@ import os
 from datetime import datetime, timezone
 from uuid import uuid4
 from pathlib import Path
-from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
@@ -15,6 +15,7 @@ from .models import (Membership, Organization, OutboxEvent, ManagerProjection,
                      ResearchProject, ResearchRecord, User, AuditLog, utcnow)
 from .schemas import RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn
 from .security import COOKIE_NAME, create_session, current_session, hash_password, require_csrf, verify_password
+from .rate_limit import configured_limit, enforce_auth_rate_limit
 
 app = FastAPI(title="PinoSys Platform API", version="1.0.0",
               description="Versioned API foundation for PinoSys Shared Platform and Research Workspace.")
@@ -74,7 +75,8 @@ def emit_event(db: DBSession, event_type: str, aggregate_id: str, org_id: str, p
     return event
 
 @app.post("/api/v1/auth/register", status_code=201)
-def register(data: RegisterIn, response: Response, db: DBSession = Depends(get_db)):
+def register(data: RegisterIn, response: Response, request: Request, db: DBSession = Depends(get_db)):
+    enforce_auth_rate_limit(db, request, "register", limit=configured_limit("AUTH_RATE_LIMIT_REGISTER_PER_MINUTE", 5))
     if os.getenv("ALLOW_PUBLIC_REGISTRATION", "false").lower() != "true":
         raise HTTPException(status_code=403, detail="Public registration is disabled")
     email = data.email.strip().lower()
@@ -98,10 +100,12 @@ def register(data: RegisterIn, response: Response, db: DBSession = Depends(get_d
 def bootstrap_owner(
     data: RegisterIn,
     response: Response,
+    request: Request,
     x_bootstrap_token: str | None = Header(default=None, alias="X-Bootstrap-Token"),
     db: DBSession = Depends(get_db),
 ):
     """Create the first owner exactly once using a one-time owner bootstrap secret configured outside source control."""
+    enforce_auth_rate_limit(db, request, "bootstrap", limit=configured_limit("AUTH_RATE_LIMIT_BOOTSTRAP_PER_MINUTE", 5))
     configured_token = os.getenv("BOOTSTRAP_TOKEN", "")
     if not configured_token or not x_bootstrap_token or not hmac.compare_digest(
         configured_token, x_bootstrap_token
@@ -158,7 +162,8 @@ def bootstrap_owner(
     }
 
 @app.post("/api/v1/auth/login")
-def login(data: LoginIn, response: Response, db: DBSession = Depends(get_db)):
+def login(data: LoginIn, response: Response, request: Request, db: DBSession = Depends(get_db)):
+    enforce_auth_rate_limit(db, request, "login", limit=configured_limit("AUTH_RATE_LIMIT_LOGIN_PER_MINUTE", 10))
     user = db.scalar(select(User).where(User.email == data.email.strip().lower()))
     if not user or not user.active or not verify_password(data.password, user.password_hash):
         write_audit(db, "auth.login.failure", outcome="failure", metadata={"reason": "invalid_credentials"})
