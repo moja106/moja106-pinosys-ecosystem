@@ -74,7 +74,7 @@
 - Source corpus: 81 tracked files; 444,286 bytes.
 - Manifest SHA-256: `9d4c075dd5e901c9ead7164a1aff86ccaacf8e53941171757753adb52404e368`.
 - Workflow artifact ID: `18026994285` (90-day retention).
-- The current record update is documentation-only; its exact-head validation is pending and must not be inferred from the prior checkpoint.
+- Verification evidence for subsequent documentation-only commits is maintained in PR #7 and the canonical GAOE Issue #4 comments; the execution record itself is not treated as self-referential proof of its own commit.
 
 ### 3.5 Research Workspace domain slice
 - Added typed research artifacts for question, hypothesis, method, activity, observation, evidence, finding, argument and conclusion.
