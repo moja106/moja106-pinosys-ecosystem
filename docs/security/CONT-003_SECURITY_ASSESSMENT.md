@@ -9,6 +9,8 @@
 - Session expiration and logout revocation.
 - Organization membership checked server-side.
 - Public registration disabled by default.
+- Login, bootstrap and registration use database-backed atomic fixed-window throttles (default 10/5/5 attempts per client address per minute); hashed bucket keys avoid storing raw client addresses.
+- Throttle counters are persisted in PostgreSQL and use atomic upsert semantics across API workers; SQLite implementation is exercised by unit/API tests.
 - One-time owner bootstrap requires a separate environment secret and is serialized with a PostgreSQL advisory transaction lock.
 - Outbox replay is restricted to organization owners.
 - PostgreSQL-backed Outbox processing uses row locks, retry backoff and dead-letter state.
@@ -18,7 +20,7 @@
 
 ## Findings and limitations
 
-1. Login/bootstrap throttling and broader abuse protection are not implemented.
+1. Initial login/bootstrap/registration throttling is implemented; edge-level abuse protection, per-account throttling, adaptive controls, alerting and distributed attack monitoring remain incomplete.
 2. Audit history is implemented but does not yet cover every membership/role change or every worker failure as a separate audit row.
 3. Session inventory and administrative revocation are not implemented.
 4. Password reset, email verification and MFA are not implemented.
@@ -39,4 +41,4 @@ Application-level append-only behavior does not prevent database administrators 
 
 ## Assessment
 
-Security hardening is materially improved and tested, but remains partial. The current state is not production-ready and must not be described as such.
+The CONT-004 rate-limit code and migration have been added with an SQLite unit test. Exact-head CI and PostgreSQL migration/integration results for CONT-004 are pending; do not describe this new control as verified until those runs pass. Security hardening remains partial. The current state is not production-ready and must not be described as such.
