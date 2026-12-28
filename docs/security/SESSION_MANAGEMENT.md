@@ -43,7 +43,12 @@ Candidate `6decc794c6e6d6ec0e59eed40a38709719c93aaf` passed:
 - PostgreSQL integration and backup/restore.
 - Frontend quality/build, Docker build, real-browser E2E, source manifest generation/verification and Gitleaks all-history.
 
-See `docs/engineering/CONT-004_EXECUTION_RECORD.md` for exact run references.
+Exact-head evidence for `6decc794c6e6d6ec0e59eed40a38709719c93aaf`:
+- CI quality: SUCCESS https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276087
+- Full-stack validation: SUCCESS https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276001
+- Gitleaks all-history: SUCCESS https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52239276844
+
+See `docs/engineering/CONT-004_EXECUTION_RECORD.md` for the canonical checkpoint and corpus details.
 
 ## Limitations
 
