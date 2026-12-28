@@ -66,6 +66,16 @@
 - Workflow artifact ID: `18029290124`.
 - The repository manifest does not close ASAMES-002 by itself; the historical prototype ZIP remains missing and external administrative configuration remains inaccessible.
 
+### 3.6 Latest documentation and corpus checkpoint
+- Documentation-only branch checkpoint: `062e523eb7dda0297132783be25bd70c8c756f0d`; implementation code remains the verified e555710 slice.
+- Exact-head CI: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242158275 — SUCCESS.
+- Exact-head PR full-stack: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242166017 — SUCCESS.
+- Exact-head PR Gitleaks: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242165960 — SUCCESS.
+- Source corpus: 81 tracked files; 444,286 bytes.
+- Manifest SHA-256: `9d4c075dd5e901c9ead7164a1aff86ccaacf8e53941171757753adb52404e368`.
+- Workflow artifact ID: `18026994285` (90-day retention).
+- The current record update is documentation-only; its exact-head validation is pending and must not be inferred from the prior checkpoint.
+
 ### 3.5 Research Workspace domain slice
 - Added typed research artifacts for question, hypothesis, method, activity, observation, evidence, finding, argument and conclusion.
 - Added typed traceability links with allowed source/target relation matrix, project isolation, evidence provenance requirements and audit events.
