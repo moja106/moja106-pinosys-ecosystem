@@ -56,7 +56,7 @@ DATABASE_URL='postgresql+psycopg://…' python -m pytest -q tests/test_postgres_
 - Set `COOKIE_SECURE=true` when serving the application over HTTPS.
 - Keep CORS origins exact; do not use wildcard origins with credentials.
 
-The one-time bootstrap secret is an initial-owner mechanism, not a general registration or invitation system. Rotate/remove it after bootstrap. Login/registration throttling, password recovery, email verification and MFA remain deferred. The application audit trail is implemented for the documented actions, but full administrative/membership coverage remains outstanding.
+The one-time bootstrap secret is an initial-owner mechanism, not a general registration or invitation system. Rotate/remove it after bootstrap. Login, bootstrap and registration endpoints use database-backed fixed-window rate limits (defaults: 10, 5 and 5 attempts per client address per minute). The counters use atomic PostgreSQL/SQLite upserts and store only a SHA-256 digest of the scope and client address. Configure `AUTH_RATE_LIMIT_LOGIN_PER_MINUTE`, `AUTH_RATE_LIMIT_BOOTSTRAP_PER_MINUTE` and `AUTH_RATE_LIMIT_REGISTER_PER_MINUTE` to tune them. When behind a reverse proxy, configure the ASGI server's trusted proxy addresses explicitly; the application does not trust arbitrary `X-Forwarded-For` values. These controls are an initial abuse-resistance layer, not a substitute for edge/WAF protection or distributed attack monitoring. Password recovery, email verification and MFA remain deferred. The application audit trail is implemented for the documented actions, but full administrative/membership coverage remains outstanding.
 
 ## Integration boundary
 
