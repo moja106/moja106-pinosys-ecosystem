@@ -54,9 +54,17 @@
 
 ### 3.3 Governance and evidence
 - Reconciled the final CONT-003 candidate SHA in implementation/test evidence headers while retaining earlier checkpoint provenance.
-- Recorded the public-repository owner decision and maturity model in the decision register.
-- Added Stage 0 baseline reconciliation and product maturity evidence records.
+- Recorded the public-repository owner decision, maturity model, RBAC and session-management decisions.
+- Added Stage 0 baseline reconciliation, product maturity, RBAC and session-management evidence records.
 - Expanded CI, full-stack validation and all-history secret-scan branch filters to include `evolution/**`.
+
+### 3.4 Source corpus manifest
+- Added deterministic Git-tracked source inventory generator at `scripts/source_manifest.mjs`.
+- Full-stack CI generates and verifies the manifest, then uploads it as a 90-day artifact.
+- Exact candidate `6decc794c6e6d6ec0e59eed40a38709719c93aaf`: 77 tracked files, 385,057 bytes.
+- Manifest JSON SHA-256: `eae257b2139c4446840de48273ea0af62f8cc31f8f70f932afacaceea1591679`.
+- Workflow artifact ID: `18027357506`.
+- The repository manifest does not close ASAMES-002 by itself; the historical prototype ZIP remains missing and external administrative configuration remains inaccessible.
 
 ## 4. Exact-head validation
 
@@ -73,6 +81,7 @@ Full-stack run `52239276001` completed successfully for all three jobs:
 - Backend and migrations: Python compile; PostgreSQL migration upgrade → downgrade → re-upgrade; SQLite API tests; PostgreSQL integration tests; backup creation and restore into a separate database.
 - Frontend and container: dependency audit; TypeScript; lint; unit tests; production build; Docker image build.
 - Browser E2E: real Vite frontend + FastAPI + PostgreSQL; migrations; bootstrap/login and existing research-to-manager browser workflow; evidence artifact upload.
+- Source manifest: deterministic file inventory/hash generation, verification and artifact upload.
 
 A previous full-stack attempt at `4d94c947d8e19a3707da2050cf567b8d0b71a56c` failed only at the backup-restore fixture assertion because the final PostgreSQL integration test left no user row after resetting the database. The test was corrected to create a synthetic user before verifying rate-limit persistence. The corrected test and backup/restore passed at `709e2f01a4de9cebdeee09f16b89615353a4fe7c` and again in the exact checkpoint above. The failed run is retained as historical evidence, not hidden.
 
@@ -101,11 +110,11 @@ A separate isolated local SQLAlchemy/SQLite exercise of atomic upsert, window co
 ## 7. Next executable work
 
 1. Extend RBAC with invitation lifecycle, ownership transfer/recovery, user suspension and additional permission namespaces.
-2. Add session inventory/revocation and improve audit coverage for administrative and worker events.
+2. Extend session management with device-aware context and improve audit coverage for administrative and worker events.
 3. Expand Research Workspace domain entities and lifecycle traceability.
 4. Develop R&D Manager's independent management model and configurable evidence-based stage gates.
 5. Formalize contract inventory, compatibility, projection rebuild/reconciliation and tombstone semantics.
-6. Generate and verify the machine-readable artifact manifest and full handover corpus.
+6. Extend the verified repository manifest into the complete ASAMES-002 handover corpus, including the recovered historical prototype and dependency/supersession relations.
 7. Keep production and administrative owner-dependent operations isolated; do not merge to `main` without authorization.
 
 ## 8. State semantics
