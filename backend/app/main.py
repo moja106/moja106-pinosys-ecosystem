@@ -210,6 +210,130 @@ def list_organizations(session=Depends(current_session), db: DBSession = Depends
     return [{"id": o.id, "name": o.name, "role": m.role}
             for m in memberships if (o := db.get(Organization, m.organization_id))]
 
+@app.get("/api/v1/organizations/{org_id}/members")
+def list_organization_members(
+    org_id: str,
+    session=Depends(current_session),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, org_id, "organization.members.read")
+    rows = db.scalars(select(Membership).where(
+        Membership.organization_id == org_id
+    ).order_by(Membership.role, Membership.id)).all()
+    result = []
+    for row in rows:
+        member = db.get(User, row.user_id)
+        if member:
+            result.append({
+                "membership_id": row.id,
+                "user_id": member.id,
+                "email": member.email,
+                "display_name": member.display_name,
+                "role": row.role,
+            })
+    return result
+
+
+@app.post("/api/v1/organizations/{org_id}/members", status_code=201)
+def add_organization_member(
+    org_id: str,
+    data: OrganizationMemberIn,
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, org_id, "organization.members.manage")
+    email = data.email.strip().lower()
+    member = db.scalar(select(User).where(User.email == email))
+    if member is None:
+        raise HTTPException(status_code=404, detail="User must have an existing account")
+    existing = db.scalar(select(Membership).where(
+        Membership.organization_id == org_id,
+        Membership.user_id == member.id,
+    ))
+    if existing:
+        raise HTTPException(status_code=409, detail="User is already an organization member")
+    membership = Membership(
+        id=str(uuid4()),
+        organization_id=org_id,
+        user_id=member.id,
+        role=data.role,
+    )
+    db.add(membership)
+    db.flush()
+    write_audit(
+        db, "organization.member.added", actor_user_id=user.id,
+        organization_id=org_id, resource_type="membership",
+        resource_id=membership.id, metadata={"role": data.role},
+    )
+    db.commit()
+    return {
+        "membership_id": membership.id,
+        "user_id": member.id,
+        "email": member.email,
+        "display_name": member.display_name,
+        "role": membership.role,
+    }
+
+
+@app.patch("/api/v1/organizations/{org_id}/members/{membership_id}")
+def update_organization_member(
+    org_id: str,
+    membership_id: str,
+    data: OrganizationMemberRoleIn,
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, org_id, "organization.members.manage")
+    target = db.scalar(select(Membership).where(
+        Membership.id == membership_id,
+        Membership.organization_id == org_id,
+    ))
+    if target is None:
+        raise HTTPException(status_code=404, detail="Organization membership not found")
+    if target.role == "owner":
+        raise HTTPException(status_code=409, detail="Owner membership cannot be changed through this endpoint")
+    previous_role = target.role
+    target.role = data.role
+    write_audit(
+        db, "organization.member.role_changed", actor_user_id=user.id,
+        organization_id=org_id, resource_type="membership",
+        resource_id=target.id,
+        metadata={"previous_role": previous_role, "new_role": data.role},
+    )
+    db.commit()
+    return {"membership_id": target.id, "user_id": target.user_id, "role": target.role}
+
+
+@app.delete("/api/v1/organizations/{org_id}/members/{membership_id}", status_code=204)
+def remove_organization_member(
+    org_id: str,
+    membership_id: str,
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, org_id, "organization.members.manage")
+    target = db.scalar(select(Membership).where(
+        Membership.id == membership_id,
+        Membership.organization_id == org_id,
+    ))
+    if target is None:
+        raise HTTPException(status_code=404, detail="Organization membership not found")
+    if target.role == "owner":
+        raise HTTPException(status_code=409, detail="Owner membership cannot be removed through this endpoint")
+    write_audit(
+        db, "organization.member.removed", actor_user_id=user.id,
+        organization_id=org_id, resource_type="membership", resource_id=target.id,
+        metadata={"role": target.role},
+    )
+    db.delete(target)
+    db.commit()
+    return Response(status_code=204)
+
+
 @app.post("/api/v1/organizations", status_code=201)
 def create_organization(data: OrganizationIn, session=Depends(require_csrf), db: DBSession = Depends(get_db)):
     _, user = session
