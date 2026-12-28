@@ -70,13 +70,13 @@ def test_workspace_browser_flow():
         artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("Measured outcome from the test dataset")
         artifacts_panel.get_by_label("نشانی منبع شواهد").fill("https://example.test/e2e-evidence")
         artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
-        expect(artifacts_panel.get_by_text("E2E Evidence")).to_be_visible()
+        expect(artifacts_panel.get_by_text("E2E Evidence").first).to_be_visible()
 
         artifacts_panel.get_by_label("نوع موجودیت").select_option("finding")
         artifacts_panel.get_by_label("عنوان").fill("E2E Finding Artifact")
         artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("The evidence supports an improvement")
         artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
-        expect(artifacts_panel.get_by_text("E2E Finding Artifact")).to_be_visible()
+        expect(artifacts_panel.get_by_text("E2E Finding Artifact").first).to_be_visible()
 
         artifacts_panel.get_by_label("از موجودیت").select_option(label="شواهد · E2E Evidence")
         artifacts_panel.get_by_label("به موجودیت").select_option(label="یافته · E2E Finding Artifact")
