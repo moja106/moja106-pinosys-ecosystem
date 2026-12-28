@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .db import Base
 
@@ -37,6 +37,8 @@ class Session(Base):
     csrf_token: Mapped[str] = mapped_column(String(64))
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 class ResearchProject(Base):
     __tablename__ = "research_projects"
@@ -105,3 +107,54 @@ class AuditLog(Base):
     request_id: Mapped[str] = mapped_column(String(36), index=True)
     metadata_json: Mapped[str] = mapped_column(Text, default="{}")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class AuthRateLimitBucket(Base):
+    __tablename__ = "auth_rate_limit_buckets"
+    bucket_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    window_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+
+class ResearchArtifact(Base):
+    __tablename__ = "research_artifacts"
+    __table_args__ = (
+        UniqueConstraint("logical_id", "version", name="uq_research_artifact_version"),
+        Index("ix_research_artifacts_org_project_type", "organization_id", "project_id", "artifact_type"),
+        Index("ix_research_artifacts_logical_id", "logical_id"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    logical_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    project_id: Mapped[str] = mapped_column(ForeignKey("research_projects.id"), nullable=False)
+    artifact_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    content: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(24), default="draft")
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    structured_data: Mapped[str] = mapped_column(Text, default="{}")
+    provenance: Mapped[str] = mapped_column(Text, default="{}")
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    supersedes_id: Mapped[str | None] = mapped_column(ForeignKey("research_artifacts.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ResearchArtifactLink(Base):
+    __tablename__ = "research_artifact_links"
+    __table_args__ = (
+        UniqueConstraint("source_artifact_id", "target_artifact_id", "relation_type",
+                         name="uq_research_artifact_link"),
+        CheckConstraint("source_artifact_id <> target_artifact_id",
+                        name="ck_research_artifact_link_not_self"),
+        Index("ix_research_artifact_links_project", "project_id"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"), nullable=False)
+    project_id: Mapped[str] = mapped_column(ForeignKey("research_projects.id"), nullable=False)
+    source_artifact_id: Mapped[str] = mapped_column(ForeignKey("research_artifacts.id", ondelete="CASCADE"), nullable=False)
+    target_artifact_id: Mapped[str] = mapped_column(ForeignKey("research_artifacts.id", ondelete="CASCADE"), nullable=False)
+    relation_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_by: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

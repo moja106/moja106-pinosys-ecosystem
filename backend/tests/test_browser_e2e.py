@@ -44,13 +44,51 @@ def test_workspace_browser_flow():
         }""")
         assert any(p["title"] == "E2E Research Project" for p in project_state["projects"]), project_state
         expect(page.get_by_text("E2E Research Project")).to_be_visible(timeout=15000)
-        page.get_by_label("عنوان رکورد").fill("E2E Finding")
-        page.get_by_label("یادداشت یا یافته").fill("Browser submitted content")
-        record_submit = page.locator("section.workspacePanel form.workspaceForm button").last
+        record_panel = page.locator("section.workspacePanel").filter(
+            has=page.get_by_role("heading", name="سوابق پژوهش")
+        )
+        record_form = record_panel.locator("form.workspaceForm")
+        record_form.locator("input").fill("E2E Finding")
+        record_form.locator("textarea").fill("Browser submitted content")
+        record_submit = record_form.locator("button")
         expect(record_submit).to_be_enabled(timeout=15000)
         record_submit.click()
         expect(page.get_by_text("E2E Finding").first).to_be_visible()
         expect(page.get_by_text("E2E Research Project")).to_be_visible()
+
+        # Exercise the typed research domain through the real workspace UI.
+        artifacts_panel = page.locator(".researchArtifactsPanel")
+        expect(artifacts_panel.get_by_role("heading", name="مدل ساختاریافته پژوهش")).to_be_visible()
+        artifacts_panel.get_by_label("نوع موجودیت").select_option("question")
+        artifacts_panel.get_by_label("عنوان").fill("E2E Research Question")
+        artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("Does intervention X improve outcome Y?")
+        artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
+        expect(artifacts_panel.get_by_text("E2E Research Question")).to_be_visible()
+
+        artifacts_panel.get_by_label("نوع موجودیت").select_option("evidence")
+        artifacts_panel.get_by_label("عنوان").fill("E2E Evidence")
+        artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("Measured outcome from the test dataset")
+        artifacts_panel.get_by_label("نشانی منبع شواهد").fill("https://example.test/e2e-evidence")
+        artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
+        expect(artifacts_panel.get_by_text("E2E Evidence").first).to_be_visible()
+
+        artifacts_panel.get_by_label("نوع موجودیت").select_option("finding")
+        artifacts_panel.get_by_label("عنوان").fill("E2E Finding Artifact")
+        artifacts_panel.get_by_label("شرح / محتوای پژوهشی").fill("The evidence supports an improvement")
+        artifacts_panel.get_by_role("button", name="ثبت موجودیت").click()
+        expect(artifacts_panel.get_by_text("E2E Finding Artifact").first).to_be_visible()
+
+        artifacts_panel.get_by_label("از موجودیت").select_option(label="شواهد · E2E Evidence")
+        artifacts_panel.get_by_label("به موجودیت").select_option(label="یافته · E2E Finding Artifact")
+        artifacts_panel.get_by_label("نوع رابطه").select_option("supports")
+        artifacts_panel.get_by_role("button", name="ایجاد رابطه").click()
+        expect(artifacts_panel.get_by_text("E2E Finding Artifact").last).to_be_visible()
+
+        evidence_card = artifacts_panel.locator(".workspaceListItem").filter(has_text="E2E Evidence")
+        evidence_card.get_by_role("button", name="نسخه جدید").click()
+        artifacts_panel.get_by_label("محتوای نسخه جدید").fill("Revised evidence description")
+        artifacts_panel.get_by_role("button", name="ثبت نسخه جدید").click()
+        expect(evidence_card.get_by_text("نسخه: 2")).to_be_visible()
         # Wait for the independent PostgreSQL-backed consumer to publish the projection.
         projection_state = {"events": [], "projections": []}
         for _ in range(30):
@@ -87,9 +125,9 @@ def test_workspace_browser_flow():
 
         # Verify the same browser session can switch locale without losing the session.
         page.screenshot(path="/tmp/pinosys-workspace-e2e.png", full_page=True)
-        page.locator(".workspaceListItem button.textButton").click()
-        page.locator(".workspaceListItem form textarea").fill("Updated from real browser UI")
-        page.get_by_role("button", name="ذخیره تغییرات").click()
+        record_panel.locator(".workspaceListItem button.textButton").first.click()
+        record_panel.locator(".workspaceListItem form textarea").fill("Updated from real browser UI")
+        record_panel.get_by_role("button", name="ذخیره تغییرات").click()
         expect(page.get_by_text("Updated from real browser UI")).to_be_visible()
         page.reload(wait_until="networkidle")
         org_select = page.locator(".workspaceSectionHead select")

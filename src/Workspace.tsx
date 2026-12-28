@@ -1,4 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import ResearchArtifactsPanel from "./ResearchArtifactsPanel";
 
 type User = { id: string; email: string; display_name: string };
 type Org = { id: string; name: string; role: string };
@@ -240,6 +241,7 @@ export default function Workspace() {
               </form> : <><p>{r.content}</p><button type="button" className="textButton" onClick={()=>{setEditingRecordId(r.id);setEditTitle(r.title);setEditContent(r.content);setEditStatus(r.status);}}>{t.edit}</button></>}
             </article>)}</div>
           </section>}
+          <ResearchArtifactsPanel organizationId={orgId} projectId={projectId} csrf={csrf} locale={locale} />
           <section className="workspacePanel">
             <h2>{t.manager}</h2>
             <div className="workspaceList">{projections.map(p=><article className="workspaceListItem" key={p.id}><strong>{p.title}</strong><span>{t.source}: {p.source_product} · {t.status}: {p.status}</span><small>{p.source_record_id}</small></article>)}</div>

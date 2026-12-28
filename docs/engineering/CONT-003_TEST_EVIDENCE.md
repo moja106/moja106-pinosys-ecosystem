@@ -3,11 +3,11 @@
 ## Verified exact candidate
 
 Branch: `foundation/cont-003-operational-verification`  
-Commit: `3aee6f3cfd18c5146c7b309d52a051ad422600f8`
+Commit: `e4a73c51d45a597c0fd15421f2aa439a80b5e78b` (final exact-head candidate; earlier checkpoint evidence below is historical)
 
 ### Full-stack validation
-- Push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410595 — **success**
-- Pull Request: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173417440 — **success**
+- Final exact-head PR validation: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174011060 — **success**
+- Final exact-head independent CI: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174005103 — **success**
 
 Both runs completed all three jobs successfully.
 
@@ -41,7 +41,7 @@ Both runs completed all three jobs successfully.
 - Logout and protected API rejection.
 
 ### Independent CI
-- https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173410530 — **success** on the same candidate commit.
+- Final exact-head Gitleaks: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174005118 and https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174011015 — **success**.
 
 ### Historical failures retained
 - Earlier TypeScript failure caused by missing bilingual edit labels; corrected.

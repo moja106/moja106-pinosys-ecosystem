@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Workspace from "./Workspace";
-import { filterProducts, products, type Domain } from "./catalog";
+import { filterProducts, products, type Domain, type Maturity } from "./catalog";
 
 type Locale = "fa" | "en";
 type Filter = Domain | "all";
@@ -16,14 +16,14 @@ const copy = {
     research: "پژوهش و مدیریت دانش", researchText: "فضای کار پژوهشی، مرور منابع، روش‌شناسی و مدیریت داده‌های پژوهش.",
     technology: "توسعه فناوری", technologyText: "پایش فناوری، بلوغ، آزمایش، شبیه‌سازی و ارزیابی فناوری.",
     product: "توسعه محصول", productText: "نیازمندی، طراحی مهندسی، نمونه‌سازی، آزمون و کیفیت.",
-    catalogEyebrow: "کاتالوگ محصول", catalogTitle: "خانواده محصولات PinoSys", catalogLead: "وضعیت هر محصول شفاف است. موارد در حال طراحی یا برنامه‌ریزی‌شده هنوز عملیاتی نیستند.",
+    catalogEyebrow: "کاتالوگ محصول", catalogTitle: "خانواده محصولات PinoSys", catalogLead: "بلوغ هر محصول بر اساس قابلیت‌های پیاده‌سازی‌شده و شواهد آزمون و بهره‌برداری نمایش داده می‌شود.",
     all: "همه", researchFilter: "پژوهش", technologyFilter: "فناوری", productFilter: "محصول", managementFilter: "مدیریت R&D",
-    search: "جست‌وجوی محصول...", inDesign: "در طراحی", planned: "برنامه‌ریزی‌شده", noResults: "محصولی با این مشخصات پیدا نشد.",
+    search: "جست‌وجوی محصول...", maturity: { concept: "مفهومی", research: "در پژوهش", design: "در طراحی", development: "در توسعه", implemented: "پیاده‌سازی‌شده", tested: "آزموده‌شده", verified: "تأییدشده", operational: "عملیاتی" } satisfies Record<Maturity, string>, noResults: "محصولی با این مشخصات پیدا نشد.",
     managerEyebrow: "مدیریت مرکزی تحقیق و توسعه", managerTitle: "دید مدیریتی یکپارچه؛ بدون سلب مالکیت محصولات",
     managerText: "PinoSys R&D Manager سبدها، برنامه‌ها، پروژه‌ها، دروازه‌های تصمیم، منابع، هزینه، ریسک و شاخص‌های عملکرد را مدیریت می‌کند. این سامانه داده‌های مدیریتی کنترل‌شده را از محصولات دریافت می‌کند و جایگزین سامانه‌های تخصصی نمی‌شود.",
     sharedTitle: "PinoSys Shared Platform", sharedText: "هویت و دسترسی، سازمان و تیم، گردش‌کارهای مشترک، اسناد و دانش، اعلان‌ها، ثبت رویداد و قراردادهای یکپارچگی؛ با حفظ استقلال دامنه محصولات.",
-    statusNote: "این کاتالوگ نقشه راه محصول است؛ نمایش یک محصول به معنی آماده‌بودن یا دسترس‌پذیری آن نیست.",
-    footer: "PinoSys — اکوسیستم تحقیق و توسعه", workspace: "ورود به فضای کار", unavailable: "فضای کار هنوز فعال نشده است",
+    statusNote: "نمایش مرحلهٔ بلوغ به معنی دسترس‌پذیری عمومی یا پذیرش مالک نیست؛ هر مرحله فقط با شواهد متناظر قابل ارتقا است.",
+    footer: "PinoSys — اکوسیستم تحقیق و توسعه", workspace: "ورود به فضای کار", workspaceStatus: "فضای پژوهش یک برش عملیاتی اولیه دارد؛ مدل کامل چرخه پژوهش و مدیریت R&D همچنان در حال توسعه است.",
   },
   en: {
     navEcosystem: "Ecosystem", navProducts: "Products", navManager: "R&D Manager",
@@ -35,14 +35,14 @@ const copy = {
     research: "Research & Knowledge", researchText: "Research workspace, literature review, methodology and research data management.",
     technology: "Technology Development", technologyText: "Technology scouting, readiness, experiments, simulation and assessment.",
     product: "Product Development", productText: "Requirements, engineering design, prototyping, testing and quality.",
-    catalogEyebrow: "Product catalog", catalogTitle: "PinoSys product families", catalogLead: "Product maturity is explicit. Products in design or planned are not operational.",
+    catalogEyebrow: "Product catalog", catalogTitle: "PinoSys product families", catalogLead: "Maturity reflects implemented capabilities and the evidence available for testing and operation.",
     all: "All", researchFilter: "Research", technologyFilter: "Technology", productFilter: "Product", managementFilter: "R&D Management",
-    search: "Search products...", inDesign: "In design", planned: "Planned", noResults: "No products match this search.",
+    search: "Search products...", maturity: { concept: "Concept", research: "Research", design: "Design", development: "Development", implemented: "Implemented", tested: "Tested", verified: "Verified", operational: "Operational" } satisfies Record<Maturity, string>, noResults: "No products match this search.",
     managerEyebrow: "Central R&D management", managerTitle: "Integrated management without taking product ownership",
     managerText: "PinoSys R&D Manager manages portfolios, programs, projects, decision gates, resources, cost, risk and performance indicators. It consumes governed management projections from products; it does not replace specialist applications.",
     sharedTitle: "PinoSys Shared Platform", sharedText: "Identity and access, organization and teams, shared workflow primitives, documents and knowledge, notifications, audit and integration contracts—while preserving product domain autonomy.",
-    statusNote: "This catalog is a product roadmap. Listing a product does not mean it is ready or available.",
-    footer: "PinoSys — R&D Ecosystem", workspace: "Workspace", unavailable: "Workspace access is not enabled yet",
+    statusNote: "A maturity label does not imply public availability or owner acceptance; each transition requires evidence for that stage.",
+    footer: "PinoSys — R&D Ecosystem", workspace: "Open workspace", workspaceStatus: "The Research Workspace has an initial operational slice; the complete research lifecycle and R&D management capabilities remain under development.",
   },
 } as const;
 
@@ -113,7 +113,7 @@ function Portal() {
           </div>
           <div className="productGrid" aria-live="polite">
             {visibleProducts.map((item) => <article className="product" key={item.id}>
-              <div className="productTop"><span>{item.id}</span><span className={item.maturity === "in-design" ? "status design" : "status planned"}>{item.maturity === "in-design" ? t.inDesign : t.planned}</span></div>
+              <div className="productTop"><span>{item.id}</span><span className={`status maturity-${item.maturity}`}>{t.maturity[item.maturity]}</span></div>
               <h3>{item.name}</h3><p>{item.description[locale]}</p><span className="productDomain">{labels[item.domain]}</span>
             </article>)}
           </div>
@@ -127,7 +127,7 @@ function Portal() {
         </section>
 
         <section className="workspaceSection">
-          <div><p className="eyebrow">PINOSYS WORKSPACE</p><h2>{t.workspace}</h2><p>{t.unavailable}</p></div>
+          <div><p className="eyebrow">PINOSYS WORKSPACE</p><h2>{t.workspace}</h2><p>{t.workspaceStatus}</p></div>
           <a className="button buttonOutline" href="#workspace">{t.workspace}<span aria-hidden="true">↗</span></a>
         </section>
       </main>

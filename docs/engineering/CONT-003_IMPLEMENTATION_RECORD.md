@@ -5,7 +5,7 @@
 - Repository: `moja106/moja106-pinosys-ecosystem`
 - Selected baseline: `deployment/github-free-static` @ `7d9819bae3277ea8a8a743beb4ba8f7eea6fac22`
 - Working branch: `foundation/cont-003-operational-verification`
-- Verified candidate commit: `e1bb985a9b933e36418abc1c3187db08822cd31d`
+- Final verified candidate commit: `e4a73c51d45a597c0fd15421f2aa439a80b5e78b` (earlier checkpoint SHA `e1bb985a9b933e36418abc1c3187db08822cd31d` retained in historical execution notes where applicable).
 - Review: Draft PR #6, base `deployment/github-free-static`; not merged.
 - Status: The defined operational vertical slice passed exact-head CI and browser E2E. Broader production-readiness and owner acceptance remain separate.
 
@@ -42,12 +42,12 @@ The selected free-preview branch contains the CONT-002 head in its ancestry and 
 
 ## Exact-head verification
 
-Candidate commit: `e1bb985a9b933e36418abc1c3187db08822cd31d`
+Candidate commit: `e4a73c51d45a597c0fd15421f2aa439a80b5e78b`
 
-- Full-stack push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173775423 — success.
-- Full-stack PR run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173783567 — success.
-- CI push run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173775372 — success.
-- Gitleaks all-history push scan: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173775354 — success.
+- Final exact-head Full-stack PR run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174011060 — success (all three jobs).
+- Final exact-head independent CI push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174005103 — success.
+- Final exact-head Gitleaks push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174005118 — success.
+- Final exact-head Gitleaks PR: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52174011015 — success.
 - Gitleaks all-history PR scan: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52173783668 — success.
 
 Both Full-stack runs passed:

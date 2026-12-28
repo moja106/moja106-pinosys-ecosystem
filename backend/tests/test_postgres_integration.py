@@ -3,6 +3,9 @@
 Run only against a disposable test database after applying Alembic migrations.
 """
 import os
+import pytest
+from fastapi import HTTPException
+from starlette.requests import Request
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import sessionmaker
 from fastapi.testclient import TestClient
@@ -159,3 +162,30 @@ def test_outbox_retry_dead_letter_and_owner_replay():
     with TestingSession() as db:
         recovered = db.get(OutboxEvent, event.id)
         assert recovered.attempts == 0 and recovered.dead_lettered_at is None
+
+
+def test_postgres_auth_rate_limit_persists_between_database_sessions():
+    register("rate-limit-owner@example.test")
+    from app.rate_limit import enforce_auth_rate_limit
+
+    request = Request({
+        "type": "http",
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/api/v1/auth/login",
+        "raw_path": b"/api/v1/auth/login",
+        "query_string": b"",
+        "headers": [],
+        "client": ("198.51.100.25", 443),
+        "server": ("testserver", 80),
+    })
+    with TestingSession() as first_session:
+        enforce_auth_rate_limit(first_session, request, "login", limit=1, window_seconds=60)
+
+    # A new SQLAlchemy session must observe the same persisted counter.
+    with TestingSession() as second_session:
+        with pytest.raises(HTTPException) as limited:
+            enforce_auth_rate_limit(second_session, request, "login", limit=1, window_seconds=60)
+        assert limited.value.status_code == 429
+        assert int(limited.value.headers["Retry-After"]) > 0
