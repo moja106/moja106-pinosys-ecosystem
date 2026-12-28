@@ -125,9 +125,9 @@ def test_workspace_browser_flow():
 
         # Verify the same browser session can switch locale without losing the session.
         page.screenshot(path="/tmp/pinosys-workspace-e2e.png", full_page=True)
-        page.locator(".workspaceListItem button.textButton").click()
-        page.locator(".workspaceListItem form textarea").fill("Updated from real browser UI")
-        page.get_by_role("button", name="ذخیره تغییرات").click()
+        record_panel.locator(".workspaceListItem button.textButton").first.click()
+        record_panel.locator(".workspaceListItem form textarea").fill("Updated from real browser UI")
+        record_panel.get_by_role("button", name="ذخیره تغییرات").click()
         expect(page.get_by_text("Updated from real browser UI")).to_be_visible()
         page.reload(wait_until="networkidle")
         org_select = page.locator(".workspaceSectionHead select")
