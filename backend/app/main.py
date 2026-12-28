@@ -543,6 +543,281 @@ def list_records(project_id: str, x_organization_id: str = Header(alias="X-Organ
              "title": r.title, "record_type": r.record_type, "content": r.content,
              "status": r.status, "created_by": r.created_by} for r in rows]
 
+@app.post("/api/v1/research/artifacts", status_code=201)
+def create_research_artifact(
+    data: ResearchArtifactIn,
+    x_organization_id: str = Header(alias="X-Organization-Id"),
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, x_organization_id, "research.write")
+    project = db.scalar(select(ResearchProject).where(
+        ResearchProject.id == data.project_id,
+        ResearchProject.organization_id == x_organization_id,
+    ))
+    if project is None:
+        raise HTTPException(status_code=404, detail="Research project not found")
+    if data.artifact_type == "evidence":
+        provenance_keys = ("source_uri", "source_record_id", "content_sha256", "dataset_id")
+        if not any(data.provenance.get(key) for key in provenance_keys):
+            raise HTTPException(status_code=422, detail="Evidence requires source provenance")
+    now = utcnow()
+    artifact = ResearchArtifact(
+        id=str(uuid4()),
+        logical_id=str(uuid4()),
+        organization_id=x_organization_id,
+        project_id=project.id,
+        artifact_type=data.artifact_type,
+        title=data.title.strip(),
+        content=data.content,
+        status=data.status,
+        version=1,
+        structured_data=json.dumps(data.structured_data, sort_keys=True),
+        provenance=json.dumps(data.provenance, sort_keys=True),
+        created_by=user.id,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(artifact)
+    db.flush()
+    write_audit(
+        db, "research.artifact.created", actor_user_id=user.id,
+        organization_id=x_organization_id, resource_type="research_artifact",
+        resource_id=artifact.id, metadata={"artifact_type": artifact.artifact_type, "version": 1},
+    )
+    db.commit()
+    return serialize_research_artifact(artifact)
+
+
+@app.get("/api/v1/research/artifacts")
+def list_research_artifacts(
+    project_id: str,
+    x_organization_id: str = Header(alias="X-Organization-Id"),
+    session=Depends(current_session),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, x_organization_id, "research.read")
+    project = db.scalar(select(ResearchProject).where(
+        ResearchProject.id == project_id,
+        ResearchProject.organization_id == x_organization_id,
+    ))
+    if project is None:
+        raise HTTPException(status_code=404, detail="Research project not found")
+    rows = db.scalars(select(ResearchArtifact).where(
+        ResearchArtifact.project_id == project_id,
+        ResearchArtifact.organization_id == x_organization_id,
+    ).order_by(ResearchArtifact.created_at.desc(), ResearchArtifact.version.desc())).all()
+    return [serialize_research_artifact(item) for item in rows]
+
+
+@app.get("/api/v1/research/artifacts/{artifact_id}")
+def get_research_artifact(
+    artifact_id: str,
+    x_organization_id: str = Header(alias="X-Organization-Id"),
+    session=Depends(current_session),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, x_organization_id, "research.read")
+    artifact = db.scalar(select(ResearchArtifact).where(
+        ResearchArtifact.id == artifact_id,
+        ResearchArtifact.organization_id == x_organization_id,
+    ))
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="Research artifact not found")
+    return serialize_research_artifact(artifact)
+
+
+@app.post("/api/v1/research/artifacts/{artifact_id}/links", status_code=201)
+def create_research_artifact_link(
+    artifact_id: str,
+    data: ResearchArtifactLinkIn,
+    x_organization_id: str = Header(alias="X-Organization-Id"),
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, x_organization_id, "research.write")
+    source = db.scalar(select(ResearchArtifact).where(
+        ResearchArtifact.id == artifact_id,
+        ResearchArtifact.organization_id == x_organization_id,
+    ))
+    target = db.scalar(select(ResearchArtifact).where(
+        ResearchArtifact.id == data.target_artifact_id,
+        ResearchArtifact.organization_id == x_organization_id,
+    ))
+    if source is None or target is None:
+        raise HTTPException(status_code=404, detail="Research artifact not found")
+    if source.project_id != target.project_id:
+        raise HTTPException(status_code=422, detail="Traceability links must remain within one research project")
+    allowed = ALLOWED_RESEARCH_LINKS.get((source.artifact_type, target.artifact_type), set())
+    if data.relation_type not in allowed:
+        raise HTTPException(status_code=422, detail="Relation type is not valid for these artifact types")
+    duplicate = db.scalar(select(ResearchArtifactLink).where(
+        ResearchArtifactLink.source_artifact_id == source.id,
+        ResearchArtifactLink.target_artifact_id == target.id,
+        ResearchArtifactLink.relation_type == data.relation_type,
+    ))
+    if duplicate:
+        raise HTTPException(status_code=409, detail="Traceability link already exists")
+    link = ResearchArtifactLink(
+        id=str(uuid4()),
+        organization_id=x_organization_id,
+        project_id=source.project_id,
+        source_artifact_id=source.id,
+        target_artifact_id=target.id,
+        relation_type=data.relation_type,
+        created_by=user.id,
+        created_at=utcnow(),
+    )
+    db.add(link)
+    db.flush()
+    write_audit(
+        db, "research.artifact.linked", actor_user_id=user.id,
+        organization_id=x_organization_id, resource_type="research_artifact_link",
+        resource_id=link.id, metadata={
+            "source_artifact_id": source.id,
+            "target_artifact_id": target.id,
+            "relation_type": data.relation_type,
+        },
+    )
+    db.commit()
+    return {
+        "id": link.id,
+        "project_id": link.project_id,
+        "source_artifact_id": link.source_artifact_id,
+        "target_artifact_id": link.target_artifact_id,
+        "relation_type": link.relation_type,
+    }
+
+
+@app.get("/api/v1/research/artifacts/{artifact_id}/links")
+def list_research_artifact_links(
+    artifact_id: str,
+    x_organization_id: str = Header(alias="X-Organization-Id"),
+    session=Depends(current_session),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, x_organization_id, "research.read")
+    artifact = db.scalar(select(ResearchArtifact).where(
+        ResearchArtifact.id == artifact_id,
+        ResearchArtifact.organization_id == x_organization_id,
+    ))
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="Research artifact not found")
+    rows = db.scalars(select(ResearchArtifactLink).where(
+        ResearchArtifactLink.project_id == artifact.project_id,
+        (ResearchArtifactLink.source_artifact_id == artifact_id) |
+        (ResearchArtifactLink.target_artifact_id == artifact_id),
+    ).order_by(ResearchArtifactLink.created_at.asc())).all()
+    result = []
+    for link in rows:
+        source = db.get(ResearchArtifact, link.source_artifact_id)
+        target = db.get(ResearchArtifact, link.target_artifact_id)
+        if source and target:
+            result.append({
+                "id": link.id,
+                "source_artifact_id": source.id,
+                "source_type": source.artifact_type,
+                "source_title": source.title,
+                "target_artifact_id": target.id,
+                "target_type": target.artifact_type,
+                "target_title": target.title,
+                "relation_type": link.relation_type,
+                "direction": "outgoing" if source.id == artifact_id else "incoming",
+            })
+    return result
+
+
+@app.post("/api/v1/research/artifacts/{artifact_id}/versions", status_code=201)
+def create_research_artifact_version(
+    artifact_id: str,
+    data: ResearchArtifactVersionIn,
+    x_organization_id: str = Header(alias="X-Organization-Id"),
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, x_organization_id, "research.write")
+    current = db.scalar(select(ResearchArtifact).where(
+        ResearchArtifact.id == artifact_id,
+        ResearchArtifact.organization_id == x_organization_id,
+    ))
+    if current is None:
+        raise HTTPException(status_code=404, detail="Research artifact not found")
+    if current.status == "archived":
+        raise HTTPException(status_code=409, detail="Archived artifacts cannot be versioned")
+    latest = db.scalar(select(ResearchArtifact).where(
+        ResearchArtifact.logical_id == current.logical_id,
+    ).order_by(ResearchArtifact.version.desc()).limit(1))
+    if latest is None or latest.id != current.id:
+        raise HTTPException(status_code=409, detail="Create a new version from the latest artifact version")
+    changes = data.model_dump(exclude_unset=True)
+    structured_data = changes.get("structured_data", json.loads(current.structured_data or "{}"))
+    provenance = changes.get("provenance", json.loads(current.provenance or "{}"))
+    if current.artifact_type == "evidence":
+        provenance_keys = ("source_uri", "source_record_id", "content_sha256", "dataset_id")
+        if not any(provenance.get(key) for key in provenance_keys):
+            raise HTTPException(status_code=422, detail="Evidence requires source provenance")
+    now = utcnow()
+    new_version = ResearchArtifact(
+        id=str(uuid4()),
+        logical_id=current.logical_id,
+        organization_id=current.organization_id,
+        project_id=current.project_id,
+        artifact_type=current.artifact_type,
+        title=(changes.get("title") or current.title).strip(),
+        content=changes.get("content", current.content),
+        status=changes.get("status", "draft"),
+        version=current.version + 1,
+        structured_data=json.dumps(structured_data, sort_keys=True),
+        provenance=json.dumps(provenance, sort_keys=True),
+        created_by=user.id,
+        supersedes_id=current.id,
+        created_at=now,
+        updated_at=now,
+    )
+    current.status = "superseded"
+    current.updated_at = now
+    db.add(new_version)
+    db.flush()
+    write_audit(
+        db, "research.artifact.version_created", actor_user_id=user.id,
+        organization_id=x_organization_id, resource_type="research_artifact",
+        resource_id=new_version.id, metadata={
+            "logical_id": new_version.logical_id,
+            "version": new_version.version,
+            "supersedes_id": current.id,
+        },
+    )
+    db.commit()
+    return serialize_research_artifact(new_version)
+
+
+@app.get("/api/v1/research/artifacts/{artifact_id}/versions")
+def list_research_artifact_versions(
+    artifact_id: str,
+    x_organization_id: str = Header(alias="X-Organization-Id"),
+    session=Depends(current_session),
+    db: DBSession = Depends(get_db),
+):
+    _, user = session
+    require_org_permission(db, user, x_organization_id, "research.read")
+    artifact = db.scalar(select(ResearchArtifact).where(
+        ResearchArtifact.id == artifact_id,
+        ResearchArtifact.organization_id == x_organization_id,
+    ))
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="Research artifact not found")
+    rows = db.scalars(select(ResearchArtifact).where(
+        ResearchArtifact.logical_id == artifact.logical_id,
+    ).order_by(ResearchArtifact.version.asc())).all()
+    return [serialize_research_artifact(item) for item in rows]
+
+
 @app.get("/api/v1/rdm/research-projections")
 def manager_research_projections(x_organization_id: str = Header(alias="X-Organization-Id"),
                                  session=Depends(current_session), db: DBSession = Depends(get_db)):
