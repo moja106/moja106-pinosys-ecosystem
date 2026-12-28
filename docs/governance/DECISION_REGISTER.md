@@ -20,6 +20,7 @@
 | DEC-016 | Product maturity uses Concept → Research → Design → Development → Implemented → Tested → Verified → Operational | Mission-defined maturity model | CONT-004; `docs/products/PRODUCT_MATURITY.md` | Binding; catalog states remain evidence-based |
 | DEC-017 | Organization authorization uses centralized owner/admin/member/viewer roles; member management is owner-controlled and owner membership is immutable through ordinary member routes | Reversible security implementation decision | CONT-004; `backend/app/authorization.py`; `docs/security/RBAC_POLICY.md` | Implemented and tested; invitation, ownership transfer and session administration remain incomplete |
 | DEC-018 | The tracked source corpus is hashed with a deterministic SHA-256 manifest and verified/uploaded by full-stack CI | Evidence-integrity implementation decision | CONT-004; `scripts/source_manifest.mjs`; `docs/engineering/SOURCE_CORPUS_MANIFEST.md` | Implemented and verified at candidate c849016; this is not yet the complete ASAMES-002 corpus |
+| DEC-019 | Session inventory and revocation are user-scoped with owner-managed member-session revocation; current sessions cannot be revoked through the other-session endpoint | Reversible security implementation decision | CONT-004; migration 0005; `docs/security/SESSION_MANAGEMENT.md` | Implemented and tested at candidate 6decc79; device-aware session context and platform-wide suspension remain incomplete |
 
 ## Change control
 
