@@ -13,9 +13,11 @@ from .db import Base, engine, get_db
 from .audit import reset_request_id, set_request_id, write_audit
 from .models import (Membership, Organization, OutboxEvent, ManagerProjection,
                      ResearchProject, ResearchRecord, User, AuditLog, utcnow)
-from .schemas import RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn
+from .schemas import (RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn,
+                      OrganizationMemberIn, OrganizationMemberRoleIn)
 from .security import COOKIE_NAME, create_session, current_session, hash_password, require_csrf, verify_password
 from .rate_limit import configured_limit, enforce_auth_rate_limit
+from .authorization import require_permission
 
 app = FastAPI(title="PinoSys Platform API", version="1.0.0",
               description="Versioned API foundation for PinoSys Shared Platform and Research Workspace.")
@@ -60,6 +62,11 @@ def membership_for(db: DBSession, user: User, org_id: str):
         Membership.organization_id == org_id, Membership.user_id == user.id))
     if not membership:
         raise HTTPException(status_code=404, detail="Organization not found")
+    return membership
+
+def require_org_permission(db: DBSession, user: User, org_id: str, permission: str):
+    membership = membership_for(db, user, org_id)
+    require_permission(membership, permission)
     return membership
 
 def emit_event(db: DBSession, event_type: str, aggregate_id: str, org_id: str, payload: dict):
@@ -219,7 +226,7 @@ def create_organization(data: OrganizationIn, session=Depends(require_csrf), db:
 def create_project(data: ProjectIn, x_organization_id: str = Header(alias="X-Organization-Id"),
                    session=Depends(require_csrf), db: DBSession = Depends(get_db)):
     _, user = session
-    membership_for(db, user, x_organization_id)
+    require_org_permission(db, user, x_organization_id, "research.write")
     now = utcnow()
     project = ResearchProject(id=str(uuid4()), organization_id=x_organization_id,
         title=data.title.strip(), description=data.description, objective=data.objective,
@@ -236,7 +243,7 @@ def create_project(data: ProjectIn, x_organization_id: str = Header(alias="X-Org
 def list_projects(x_organization_id: str = Header(alias="X-Organization-Id"),
                   session=Depends(current_session), db: DBSession = Depends(get_db)):
     _, user = session
-    membership_for(db, user, x_organization_id)
+    require_org_permission(db, user, x_organization_id, "research.read")
     rows = db.scalars(select(ResearchProject).where(
         ResearchProject.organization_id == x_organization_id).order_by(ResearchProject.created_at.desc())).all()
     return [{"id": p.id, "organization_id": p.organization_id, "title": p.title,
@@ -247,7 +254,7 @@ def list_projects(x_organization_id: str = Header(alias="X-Organization-Id"),
 def create_record(data: RecordIn, x_organization_id: str = Header(alias="X-Organization-Id"),
                   session=Depends(require_csrf), db: DBSession = Depends(get_db)):
     _, user = session
-    membership_for(db, user, x_organization_id)
+    require_org_permission(db, user, x_organization_id, "research.write")
     project = db.scalar(select(ResearchProject).where(
         ResearchProject.id == data.project_id, ResearchProject.organization_id == x_organization_id))
     if not project:
@@ -274,7 +281,7 @@ def create_record(data: RecordIn, x_organization_id: str = Header(alias="X-Organ
 def list_records(project_id: str, x_organization_id: str = Header(alias="X-Organization-Id"),
                  session=Depends(current_session), db: DBSession = Depends(get_db)):
     _, user = session
-    membership_for(db, user, x_organization_id)
+    require_org_permission(db, user, x_organization_id, "research.read")
     project = db.scalar(select(ResearchProject).where(
         ResearchProject.id == project_id, ResearchProject.organization_id == x_organization_id))
     if not project:
@@ -290,7 +297,7 @@ def list_records(project_id: str, x_organization_id: str = Header(alias="X-Organ
 def manager_research_projections(x_organization_id: str = Header(alias="X-Organization-Id"),
                                  session=Depends(current_session), db: DBSession = Depends(get_db)):
     _, user = session
-    membership_for(db, user, x_organization_id)
+    require_org_permission(db, user, x_organization_id, "research.read")
     rows = db.scalars(select(ManagerProjection).where(
         ManagerProjection.organization_id == x_organization_id
     ).order_by(ManagerProjection.received_at.desc())).all()
@@ -305,9 +312,7 @@ def manager_research_projections(x_organization_id: str = Header(alias="X-Organi
 def list_audit(x_organization_id: str = Header(alias="X-Organization-Id"),
                session=Depends(current_session), db: DBSession = Depends(get_db)):
     _, user = session
-    membership = membership_for(db, user, x_organization_id)
-    if membership.role != "owner":
-        raise HTTPException(status_code=403, detail="Owner permission required")
+    require_org_permission(db, user, x_organization_id, "audit.read")
     rows = db.scalars(select(AuditLog).where(
         AuditLog.organization_id == x_organization_id
     ).order_by(AuditLog.created_at.desc()).limit(200)).all()
@@ -322,7 +327,7 @@ def list_audit(x_organization_id: str = Header(alias="X-Organization-Id"),
 def list_events(x_organization_id: str = Header(alias="X-Organization-Id"),
                 session=Depends(current_session), db: DBSession = Depends(get_db)):
     _, user = session
-    membership_for(db, user, x_organization_id)
+    require_org_permission(db, user, x_organization_id, "integration.read")
     rows = db.scalars(select(OutboxEvent).where(
         OutboxEvent.organization_id == x_organization_id
     ).order_by(OutboxEvent.created_at.desc()).limit(100)).all()
@@ -338,7 +343,7 @@ def update_record(record_id: str, data: RecordUpdateIn,
                   x_organization_id: str = Header(alias="X-Organization-Id"),
                   session=Depends(require_csrf), db: DBSession = Depends(get_db)):
     _, user = session
-    membership_for(db, user, x_organization_id)
+    require_org_permission(db, user, x_organization_id, "research.write")
     record = db.scalar(select(ResearchRecord).where(
         ResearchRecord.id == record_id,
         ResearchRecord.organization_id == x_organization_id))
@@ -369,9 +374,7 @@ def update_record(record_id: str, data: RecordUpdateIn,
 def replay_event(event_id: str, x_organization_id: str = Header(alias="X-Organization-Id"),
                  session=Depends(require_csrf), db: DBSession = Depends(get_db)):
     _, user = session
-    membership = membership_for(db, user, x_organization_id)
-    if membership.role != "owner":
-        raise HTTPException(status_code=403, detail="Owner permission required")
+    require_org_permission(db, user, x_organization_id, "integration.replay")
     event = db.scalar(select(OutboxEvent).where(
         OutboxEvent.id == event_id, OutboxEvent.organization_id == x_organization_id))
     if event is None:
