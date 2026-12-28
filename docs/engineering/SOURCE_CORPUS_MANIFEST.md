@@ -17,7 +17,7 @@ Generate a deterministic, machine-verifiable inventory of the tracked repository
 - Frontend package name/version and dependency/dev-dependency inventory.
 - Backend requirements inventory.
 
-The manifest is generated in the full-stack validation workflow after the frontend/container build, verified against the checked-out Git tree, and uploaded as a 30-day workflow artifact.
+The manifest is generated in the full-stack validation workflow after the frontend/container build, verified against the checked-out Git tree, and uploaded as a workflow artifact with 90-day retention.
 
 ## Reproduce locally
 
@@ -29,6 +29,15 @@ node scripts/source_manifest.mjs verify --manifest artifacts/pinosys-source-mani
 ```
 
 For a reproducible candidate identity, set `PINOSYS_SOURCE_COMMIT` and `PINOSYS_SOURCE_BRANCH` to the exact candidate SHA and branch before generation.
+
+## Latest verified sample
+
+- Source commit: `c849016fa3f58b8ef3f7779a2fd7b937209f72f2`
+- CI run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52238319467
+- Tracked files: 76
+- Total tracked size: 376,328 bytes
+- Manifest JSON SHA-256: `b2398e920e7d5d56208e9e1092f13f64478c4109f701cf1412742da592da62e4`
+- Initial artifact ID: `18026312910`
 
 ## Integrity semantics
 
