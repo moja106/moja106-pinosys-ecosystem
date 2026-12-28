@@ -247,3 +247,90 @@ def test_organization_membership_roles_and_lifecycle():
         "/api/v1/research/projects",
         headers={"X-Organization-Id": org["id"]},
     ).status_code == 404
+
+
+def test_session_inventory_and_self_service_revocation():
+    csrf = register("sessions-owner@example.test")
+    password = "correct horse battery staple"
+
+    second_client = TestClient(app)
+    second_login = second_client.post("/api/v1/auth/login", json={
+        "email": "sessions-owner@example.test", "password": password,
+    })
+    assert second_login.status_code == 200
+    second_csrf = second_login.json()["csrf_token"]
+
+    inventory = client.get("/api/v1/auth/sessions")
+    assert inventory.status_code == 200
+    assert len(inventory.json()) == 2
+    assert sum(1 for item in inventory.json() if item["current"]) == 1
+    assert all(item["created_at"] and item["last_seen_at"] and item["expires_at"]
+               for item in inventory.json())
+    second_session = next(item for item in inventory.json() if not item["current"])
+
+    revoked = client.delete(
+        f"/api/v1/auth/sessions/{second_session['id']}",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert revoked.status_code == 204
+    assert second_client.get("/api/v1/auth/me").status_code == 401
+
+    current = client.get("/api/v1/auth/sessions").json()[0]
+    cannot_revoke_current = client.delete(
+        f"/api/v1/auth/sessions/{current['id']}",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert cannot_revoke_current.status_code == 409
+
+    third_client = TestClient(app)
+    third_login = third_client.post("/api/v1/auth/login", json={
+        "email": "sessions-owner@example.test", "password": password,
+    })
+    assert third_login.status_code == 200
+    revoked_others = client.delete(
+        "/api/v1/auth/sessions/others",
+        headers={"X-CSRF-Token": csrf},
+    )
+    assert revoked_others.status_code == 200
+    assert revoked_others.json()["revoked_count"] == 1
+    assert third_client.get("/api/v1/auth/me").status_code == 401
+    assert client.get("/api/v1/auth/me").status_code == 200
+
+
+def test_owner_can_revoke_member_sessions_and_audit_it():
+    owner_csrf = register("session-admin@example.test")
+    org = client.post(
+        "/api/v1/organizations",
+        headers={"X-CSRF-Token": owner_csrf},
+        json={"name": "Session Administration"},
+    ).json()
+
+    member_client = TestClient(app)
+    member_register = member_client.post("/api/v1/auth/register", json={
+        "email": "session-member@example.test",
+        "password": "correct horse battery staple",
+        "display_name": "Session Member",
+    })
+    assert member_register.status_code == 201
+
+    added = client.post(
+        f"/api/v1/organizations/{org['id']}/members",
+        headers={"X-CSRF-Token": owner_csrf},
+        json={"email": "session-member@example.test", "role": "member"},
+    )
+    assert added.status_code == 201
+
+    revoked = client.delete(
+        f"/api/v1/organizations/{org['id']}/members/{added.json()['membership_id']}/sessions",
+        headers={"X-CSRF-Token": owner_csrf},
+    )
+    assert revoked.status_code == 200
+    assert revoked.json()["revoked_count"] == 1
+    assert member_client.get("/api/v1/auth/me").status_code == 401
+
+    audit = client.get(
+        "/api/v1/audit",
+        headers={"X-Organization-Id": org["id"]},
+    )
+    assert audit.status_code == 200
+    assert any(item["action"] == "organization.member.sessions_revoked" for item in audit.json())
