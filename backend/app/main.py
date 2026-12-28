@@ -7,12 +7,12 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.orm import Session as DBSession
 from .db import Base, engine, get_db
 from .audit import reset_request_id, set_request_id, write_audit
 from .models import (Membership, Organization, OutboxEvent, ManagerProjection,
-                     ResearchProject, ResearchRecord, User, AuditLog, utcnow)
+                     ResearchProject, ResearchRecord, User, AuditLog, Session, utcnow)
 from .schemas import (RegisterIn, LoginIn, OrganizationIn, ProjectIn, RecordIn, RecordUpdateIn,
                       OrganizationMemberIn, OrganizationMemberRoleIn)
 from .security import COOKIE_NAME, create_session, current_session, hash_password, require_csrf, verify_password
@@ -203,6 +203,65 @@ def logout(response: Response, session=Depends(require_csrf), db: DBSession = De
     response.delete_cookie(COOKIE_NAME, path="/")
     return {"status": "logged_out"}
 
+@app.get("/api/v1/auth/sessions")
+def list_auth_sessions(session=Depends(current_session), db: DBSession = Depends(get_db)):
+    current, user = session
+    now = datetime.now(timezone.utc)
+    rows = db.scalars(select(Session).where(
+        Session.user_id == user.id,
+        Session.expires_at > now,
+    ).order_by(Session.created_at.desc())).all()
+    return [{
+        "id": item.id,
+        "created_at": item.created_at,
+        "last_seen_at": item.last_seen_at,
+        "expires_at": item.expires_at,
+        "current": item.id == current.id,
+    } for item in rows]
+
+
+@app.delete("/api/v1/auth/sessions/others")
+def revoke_other_auth_sessions(session=Depends(require_csrf), db: DBSession = Depends(get_db)):
+    current, user = session
+    result = db.execute(delete(Session).where(
+        Session.user_id == user.id,
+        Session.id != current.id,
+    ))
+    revoked_count = result.rowcount or 0
+    write_audit(
+        db, "auth.sessions.others_revoked", actor_user_id=user.id,
+        resource_type="session", resource_id=current.id,
+        metadata={"revoked_count": revoked_count},
+    )
+    db.commit()
+    return {"revoked_count": revoked_count}
+
+
+@app.delete("/api/v1/auth/sessions/{session_id}", status_code=204)
+def revoke_auth_session(
+    session_id: str,
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    current, user = session
+    if session_id == current.id:
+        raise HTTPException(status_code=409, detail="Use logout to revoke the current session")
+    target = db.scalar(select(Session).where(
+        Session.id == session_id,
+        Session.user_id == user.id,
+    ))
+    if target is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    db.delete(target)
+    write_audit(
+        db, "auth.session.revoked", actor_user_id=user.id,
+        resource_type="session", resource_id=target.id,
+        metadata={"self_service": True},
+    )
+    db.commit()
+    return Response(status_code=204)
+
+
 @app.get("/api/v1/organizations")
 def list_organizations(session=Depends(current_session), db: DBSession = Depends(get_db)):
     _, user = session
@@ -233,6 +292,35 @@ def list_organization_members(
                 "role": row.role,
             })
     return result
+
+
+@app.delete("/api/v1/organizations/{org_id}/members/{membership_id}/sessions")
+def revoke_member_sessions(
+    org_id: str,
+    membership_id: str,
+    session=Depends(require_csrf),
+    db: DBSession = Depends(get_db),
+):
+    current, actor = session
+    require_org_permission(db, actor, org_id, "organization.members.manage")
+    target = db.scalar(select(Membership).where(
+        Membership.id == membership_id,
+        Membership.organization_id == org_id,
+    ))
+    if target is None:
+        raise HTTPException(status_code=404, detail="Organization membership not found")
+    result = db.execute(delete(Session).where(
+        Session.user_id == target.user_id,
+        Session.id != current.id,
+    ))
+    revoked_count = result.rowcount or 0
+    write_audit(
+        db, "organization.member.sessions_revoked", actor_user_id=actor.id,
+        organization_id=org_id, resource_type="membership",
+        resource_id=target.id, metadata={"revoked_count": revoked_count},
+    )
+    db.commit()
+    return {"revoked_count": revoked_count}
 
 
 @app.post("/api/v1/organizations/{org_id}/members", status_code=201)
