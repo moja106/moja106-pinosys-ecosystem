@@ -19,6 +19,7 @@
 | DEC-015 | Authentication endpoint throttling uses database-backed atomic fixed-window buckets for PostgreSQL and SQLite | Reversible security implementation decision | CONT-004; migration 0004 and rate-limit tests | Tested and verified at exact candidate 3fc4de0f74e5a9bf049522192643ce22c1b5861f; broader production controls remain incomplete |
 | DEC-016 | Product maturity uses Concept → Research → Design → Development → Implemented → Tested → Verified → Operational | Mission-defined maturity model | CONT-004; `docs/products/PRODUCT_MATURITY.md` | Binding; catalog states remain evidence-based |
 | DEC-017 | Organization authorization uses centralized owner/admin/member/viewer roles; member management is owner-controlled and owner membership is immutable through ordinary member routes | Reversible security implementation decision | CONT-004; `backend/app/authorization.py`; `docs/security/RBAC_POLICY.md` | Implemented and tested; invitation, ownership transfer and session administration remain incomplete |
+| DEC-018 | The tracked source corpus is hashed with a deterministic SHA-256 manifest and verified/uploaded by full-stack CI | Evidence-integrity implementation decision | CONT-004; `scripts/source_manifest.mjs`; `docs/engineering/SOURCE_CORPUS_MANIFEST.md` | Implemented and verified at candidate c849016; this is not yet the complete ASAMES-002 corpus |
 
 ## Change control
 
