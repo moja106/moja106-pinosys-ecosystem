@@ -163,3 +163,87 @@ def test_login_endpoint_rate_limit(monkeypatch):
     response = client.post('/api/v1/auth/login', json=data)
     assert response.status_code == 429
     assert int(response.headers['Retry-After']) > 0
+
+
+def test_organization_membership_roles_and_lifecycle():
+    owner_csrf = register("rbac-owner@example.test")
+    org = client.post(
+        "/api/v1/organizations",
+        headers={"X-CSRF-Token": owner_csrf},
+        json={"name": "RBAC Organization"},
+    ).json()
+    owner_headers = {"X-CSRF-Token": owner_csrf, "X-Organization-Id": org["id"]}
+
+    viewer_client = TestClient(app)
+    viewer_register = viewer_client.post("/api/v1/auth/register", json={
+        "email": "rbac-viewer@example.test",
+        "password": "correct horse battery staple",
+        "display_name": "RBAC Viewer",
+    })
+    assert viewer_register.status_code == 201
+    viewer_csrf = viewer_register.json()["csrf_token"]
+
+    added = client.post(
+        f"/api/v1/organizations/{org['id']}/members",
+        headers={"X-CSRF-Token": owner_csrf},
+        json={"email": "rbac-viewer@example.test", "role": "viewer"},
+    )
+    assert added.status_code == 201
+    viewer_headers = {"X-Organization-Id": org["id"], "X-CSRF-Token": viewer_csrf}
+
+    project = client.post(
+        "/api/v1/research/projects",
+        headers=owner_headers,
+        json={"title": "RBAC Readable Project"},
+    )
+    assert project.status_code == 201
+    assert viewer_client.get(
+        "/api/v1/research/projects",
+        headers={"X-Organization-Id": org["id"]},
+    ).status_code == 200
+    denied = viewer_client.post(
+        "/api/v1/research/projects",
+        headers=viewer_headers,
+        json={"title": "Viewer Must Not Write"},
+    )
+    assert denied.status_code == 403
+    assert viewer_client.get(
+        f"/api/v1/organizations/{org['id']}/members"
+    ).status_code == 403
+
+    members = client.get(
+        f"/api/v1/organizations/{org['id']}/members",
+        headers={"X-Organization-Id": org["id"]},
+    )
+    assert members.status_code == 200
+    viewer_membership = next(x for x in members.json() if x["email"] == "rbac-viewer@example.test")
+    owner_membership = next(x for x in members.json() if x["email"] == "rbac-owner@example.test")
+
+    promoted = client.patch(
+        f"/api/v1/organizations/{org['id']}/members/{viewer_membership['membership_id']}",
+        headers={"X-CSRF-Token": owner_csrf},
+        json={"role": "member"},
+    )
+    assert promoted.status_code == 200
+    assert viewer_client.post(
+        "/api/v1/research/projects",
+        headers=viewer_headers,
+        json={"title": "Member Can Write"},
+    ).status_code == 201
+
+    owner_change = client.patch(
+        f"/api/v1/organizations/{org['id']}/members/{owner_membership['membership_id']}",
+        headers={"X-CSRF-Token": owner_csrf},
+        json={"role": "viewer"},
+    )
+    assert owner_change.status_code == 409
+
+    removed = client.delete(
+        f"/api/v1/organizations/{org['id']}/members/{viewer_membership['membership_id']}",
+        headers={"X-CSRF-Token": owner_csrf},
+    )
+    assert removed.status_code == 204
+    assert viewer_client.get(
+        "/api/v1/research/projects",
+        headers={"X-Organization-Id": org["id"]},
+    ).status_code == 404
