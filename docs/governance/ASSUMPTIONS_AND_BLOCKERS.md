@@ -1,6 +1,6 @@
 # Assumptions, Unknowns and Blockers
 
-**Last reconciled:** 2026-12-27
+**Last reconciled:** 2026-12-28
 
 ## Verified facts
 
