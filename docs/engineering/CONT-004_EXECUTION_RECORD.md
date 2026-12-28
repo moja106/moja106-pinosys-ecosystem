@@ -67,13 +67,15 @@
 - The repository manifest does not close ASAMES-002 by itself; the historical prototype ZIP remains missing and external administrative configuration remains inaccessible.
 
 ### 3.6 Latest documentation and corpus checkpoint
-- Documentation-only branch checkpoint: `062e523eb7dda0297132783be25bd70c8c756f0d`; implementation code remains the verified e555710 slice.
-- Exact-head CI: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242158275 — SUCCESS.
-- Exact-head PR full-stack: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242166017 — SUCCESS.
-- Exact-head PR Gitleaks: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242165960 — SUCCESS.
-- Source corpus: 81 tracked files; 444,286 bytes.
-- Manifest SHA-256: `9d4c075dd5e901c9ead7164a1aff86ccaacf8e53941171757753adb52404e368`.
-- Workflow artifact ID: `18026994285` (90-day retention).
+- Documentation-only branch checkpoint: `23cdef8c5db38c8f25c2b46e621ac4610882ef28`; implementation code remains the verified e555710 slice.
+- Exact-head CI push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242815603 — SUCCESS.
+- Exact-head CI PR: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242820918 — SUCCESS.
+- Exact-head PR full-stack: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242820932 — SUCCESS.
+- Exact-head Gitleaks push: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242815665 — SUCCESS.
+- Exact-head Gitleaks PR: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242820847 — SUCCESS.
+- Source corpus: 81 tracked files; 445,237 bytes.
+- Manifest SHA-256: `fcaefbe0d83f9427cdfd368ffe0ad4a3418d6c831389bac522cf9c4aa5aba515`.
+- Workflow artifact ID: `18028473295` (90-day retention).
 - Verification evidence for subsequent documentation-only commits is maintained in PR #7 and the canonical GAOE Issue #4 comments; the execution record itself is not treated as self-referential proof of its own commit.
 
 ### 3.5 Research Workspace domain slice
