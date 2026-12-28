@@ -128,6 +128,13 @@ export default function ResearchArtifactsPanel({ organizationId, projectId, csrf
   const availableRelations = sourceArtifact && targetArtifact
     ? relationMap[sourceArtifact.artifact_type]?.[targetArtifact.artifact_type] || []
     : [];
+  const availableRelationKey = availableRelations.join("|");
+
+  useEffect(() => {
+    if (availableRelations.length && !availableRelations.includes(relationType)) {
+      setRelationType(availableRelations[0]);
+    }
+  }, [availableRelationKey, relationType]);
 
   async function createArtifact(event: FormEvent) {
     event.preventDefault(); setBusy(true); setMessage("");
