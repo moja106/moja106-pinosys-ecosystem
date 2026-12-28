@@ -46,14 +46,14 @@ Membership changes write audit actions:
 
 ## Verification
 
-The exact candidate `7aeaebf97b01b690ce308892f0604e06ceb2d4ad` passed:
+The exact candidate `c849016fa3f58b8ef3f7779a2fd7b937209f72f2` passed:
 - SQLite API tests for viewer read-only behavior, member write permission, owner-only membership management, role changes, removal and owner immutability.
 - PostgreSQL integration and migration tests.
 - Frontend type/lint/unit/build and container build.
 - Real-browser E2E for the existing Research Workspace workflow.
 - Gitleaks all-history scan.
 
-See the canonical execution record for exact workflow run links.
+See the canonical execution record for exact workflow run links. The RBAC implementation itself was introduced and first tested at `7aeaebf97b01b690ce308892f0604e06ceb2d4ad`; subsequent candidate c849 re-ran the same tests successfully.
 
 ## Known limitations
 
