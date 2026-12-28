@@ -41,4 +41,4 @@ Application-level append-only behavior does not prevent database administrators 
 
 ## Assessment
 
-The CONT-004 rate-limit code and migration have been added with an SQLite unit test. Exact-head CI and PostgreSQL migration/integration results for CONT-004 are pending; do not describe this new control as verified until those runs pass. Security hardening remains partial. The current state is not production-ready and must not be described as such.
+The CONT-004 rate-limit code, migration and SQLite/PostgreSQL persistence tests passed exact-head validation at commit `3fc4de0f74e5a9bf049522192643ce22c1b5861f`. Evidence: CI https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237367224; Full-stack validation (including PostgreSQL migration rollback/re-upgrade, SQLite API tests, PostgreSQL integration, backup/restore, Docker build and real-browser E2E) https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237373928; Gitleaks all-history https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52237367223. This verifies the current tested slice only. Security hardening remains partial; the system is not production-ready.
