@@ -63,7 +63,7 @@ These are inherited evidence references only; they do not verify subsequent CONT
 
 ## Corpus and documentation discrepancies
 
-- docs/governance/ASSUMPTIONS_AND_BLOCKERS.md still says the repository is private; live metadata says public.
+- The initial CONT-004 recovery found a stale private-visibility statement in docs/governance/ASSUMPTIONS_AND_BLOCKERS.md; it has been corrected to record the owner's explicit public-visibility decision.
 - docs/engineering/CONT-003_IMPLEMENTATION_RECORD.md names e1bb985... as the verified candidate, while the final exact-head record is e4a73c....
 - docs/engineering/CONT-003_TEST_EVIDENCE.md names 3aee6f3... and earlier runs, while the final exact-head update records e4a73c... and later runs.
 - Earlier CONT-003 comments in GAOE Issue #4 contain earlier checkpoint SHAs; the final issue comment supersedes those checkpoint values.
@@ -76,7 +76,7 @@ These are inherited evidence references only; they do not verify subsequent CONT
 - Public visibility is intentional and owner-confirmed (2026-12-28). Continue routine public-repository security hygiene; no visibility change is required.
 - No permissions, secrets, branch rules, DNS, billing, paid infrastructure or production services were changed.
 - No PR was merged. GitHub Pages remains a static preview, not the full-stack application.
-- CONT-003 records remaining gaps: rate limiting/abuse controls; full RBAC and session administration; password recovery, email verification and MFA; broader audit coverage; projection reconciliation/rebuild/tombstones; compatibility matrix; worker diagnostics; penetration/privacy review; and significant-artifact SHA-256 manifest.
+- CONT-003 recorded gaps. CONT-004 has since implemented and tested initial database-backed login/bootstrap/registration throttling. Remaining gaps include edge/per-account abuse controls, full RBAC and membership/session administration, password recovery, email verification and MFA, broader audit coverage, projection reconciliation/rebuild/tombstones, contract compatibility, worker diagnostics, penetration/privacy review and the significant-artifact SHA-256 manifest.
 - The CI backup/restore rehearsal is not evidence of offsite backup or point-in-time recovery.
 - GAOE remains external governance, not a PinoSys runtime dependency.
 
