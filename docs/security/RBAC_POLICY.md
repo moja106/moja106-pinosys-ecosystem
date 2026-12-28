@@ -55,6 +55,14 @@ The exact candidate `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9` passed:
 
 See the canonical execution record for exact workflow run links. The RBAC implementation itself was introduced and first tested at `7aeaebf97b01b690ce308892f0604e06ceb2d4ad`; subsequent candidate c849 re-ran the same tests successfully.
 
+## Session controls
+
+- Users can list their own unexpired sessions, revoke an individual other session, or revoke all other sessions while preserving the current session.
+- Logout revokes the current session.
+- Organization owners can revoke all sessions for a member; the acting owner session is preserved.
+- Session creation, last-seen and expiry timestamps are available; revocation actions are audited.
+- Details and limits are specified in `docs/security/SESSION_MANAGEMENT.md`.
+
 ## Known limitations
 
 This is an initial organization RBAC implementation, not a complete IAM product. Still required:
