@@ -46,7 +46,7 @@ Membership changes write audit actions:
 
 ## Verification
 
-The exact candidate `c849016fa3f58b8ef3f7779a2fd7b937209f72f2` passed:
+The exact candidate `028247c52f6ca6ecf6cf2b15751ed27f8f835bf9` passed:
 - SQLite API tests for viewer read-only behavior, member write permission, owner-only membership management, role changes, removal and owner immutability.
 - PostgreSQL integration and migration tests.
 - Frontend type/lint/unit/build and container build.
