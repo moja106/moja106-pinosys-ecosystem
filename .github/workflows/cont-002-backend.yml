@@ -15,7 +15,7 @@ on:
       - "render.yaml"
       - ".github/workflows/**"
   push:
-    branches: ["main", "deployment/github-free-static", "foundation/**"]
+    branches: ["main", "deployment/github-free-static", "foundation/**", "evolution/**"]
     paths:
       - "src/**"
       - "backend/**"
