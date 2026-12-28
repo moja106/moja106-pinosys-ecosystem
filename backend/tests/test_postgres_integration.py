@@ -165,6 +165,7 @@ def test_outbox_retry_dead_letter_and_owner_replay():
 
 
 def test_postgres_auth_rate_limit_persists_between_database_sessions():
+    register("rate-limit-owner@example.test")
     from app.rate_limit import enforce_auth_rate_limit
 
     request = Request({
