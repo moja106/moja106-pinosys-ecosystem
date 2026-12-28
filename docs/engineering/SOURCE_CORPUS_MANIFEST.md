@@ -32,12 +32,12 @@ For a reproducible candidate identity, set `PINOSYS_SOURCE_COMMIT` and `PINOSYS_
 
 ## Latest verified sample
 
-- Source commit: `e555710f079202d5cfe6abaa45c12cca378aebce`
-- CI run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52241684416
-- Tracked files: 80
-- Total tracked size: 436,210 bytes
-- Manifest JSON SHA-256: `5ef93f5015a0c6b4dc622730b8a336d33b180eac1bcb9eb73fc4a74148467a74`
-- Workflow artifact ID: `18029290124`
+- Source commit: `062e523eb7dda0297132783be25bd70c8c756f0d`
+- CI run: https://github.com/moja106/moja106-pinosys-ecosystem/actions/runs/52242166017
+- Tracked files: 81
+- Total tracked size: 444,286 bytes
+- Manifest JSON SHA-256: `9d4c075dd5e901c9ead7164a1aff86ccaacf8e53941171757753adb52404e368`
+- Workflow artifact ID: `18026994285`
 
 ## Integrity semantics
 
